@@ -18,6 +18,7 @@ export interface User {
   role: UserRole;
   status: UserStatus;
   avatar_url?: string;
+  can_delete_tasks?: boolean;
   created_at: string;
 }
 

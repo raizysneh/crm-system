@@ -137,7 +137,7 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
                     </DropdownMenuItem>
                   ))}
                   <DropdownMenuSeparator />
-                  {user?.role === "admin" ? (
+                  {(user?.role === "admin" || user?.can_delete_tasks) ? (
                     <DropdownMenuItem destructive onClick={handleDelete}>מחק</DropdownMenuItem>
                   ) : (
                     <DropdownMenuItem destructive onClick={handleRequestDelete}>בקש מחיקה</DropdownMenuItem>

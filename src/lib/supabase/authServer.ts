@@ -4,6 +4,7 @@ import { NextRequest } from "next/server";
 export interface AuthedUser {
   id: string;
   role: "admin" | "employee" | "client";
+  can_delete_tasks: boolean;
 }
 
 function admin() {
@@ -25,12 +26,20 @@ export async function getAuthedUser(req: NextRequest): Promise<AuthedUser | null
   const { data: authData, error: authError } = await client.auth.getUser(token);
   if (authError || !authData.user) return null;
 
-  const { data: profile, error: profileError } = await client
+  let { data: profile, error: profileError } = await client
     .from("users")
-    .select("id, role")
+    .select("id, role, can_delete_tasks")
     .eq("id", authData.user.id)
     .single();
+
+  if (profileError) {
+    // can_delete_tasks may not exist yet (migration_004 not run) — fall back
+    // rather than breaking auth for every route in the meantime.
+    const fallback = await client.from("users").select("id, role").eq("id", authData.user.id).single();
+    profile = fallback.data as any;
+    profileError = fallback.error;
+  }
   if (profileError || !profile) return null;
 
-  return { id: profile.id, role: profile.role };
+  return { id: profile.id, role: profile.role, can_delete_tasks: !!(profile as any).can_delete_tasks };
 }

@@ -264,6 +264,12 @@ export async function DELETE(req: NextRequest) {
   try {
     const authedUser = await getAuthedUser(req);
     if (!authedUser || authedUser.role === "client") return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
+    // Non-admins need the per-employee can_delete_tasks permission to delete
+    // directly — otherwise they can only request deletion (PATCH pending_deletion),
+    // which still requires an admin to actually remove the task.
+    if (authedUser.role !== "admin" && !authedUser.can_delete_tasks) {
+      return NextResponse.json({ error: "אין לך הרשאה למחיקה ישירה — יש לשלוח בקשת מחיקה למנהל" }, { status: 403 });
+    }
 
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");

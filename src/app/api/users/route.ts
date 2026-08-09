@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { email, password, full_name, role, phone } = body;
+    const { email, password, full_name, role, phone, can_delete_tasks } = body;
     const admin = getAdminClient();
 
     // Check if the email already has a public.users row
@@ -78,6 +78,7 @@ export async function POST(req: NextRequest) {
       role: role || "employee",
       phone: phone || null,
       status: "active",
+      can_delete_tasks: !!can_delete_tasks,
     });
 
     if (dbError) {
@@ -135,7 +136,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { id, full_name, role, phone, password, send_invite, email, status } = body;
+    const { id, full_name, role, phone, password, send_invite, email, status, can_delete_tasks } = body;
     const admin = getAdminClient();
 
     if (send_invite && email) {
@@ -177,6 +178,7 @@ export async function PATCH(req: NextRequest) {
 
     const updateData: any = { full_name, role, phone: phone || null };
     if (status !== undefined) updateData.status = status;
+    if (can_delete_tasks !== undefined) updateData.can_delete_tasks = !!can_delete_tasks;
     const { error: dbError } = await admin.from("users").update(updateData).eq("id", id);
 
     if (dbError) return NextResponse.json({ error: dbError.message }, { status: 400 });

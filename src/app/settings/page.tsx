@@ -49,7 +49,6 @@ export default function SettingsPage() {
         timer_edit_mode: settings.timer_edit_mode,
         timer_edit_days: settings.timer_edit_days,
         task_auto_complete: settings.task_auto_complete,
-        task_delete_approval: settings.task_delete_approval,
         chat_require_approval: settings.chat_require_approval,
         hours_alert_percentage: settings.hours_alert_percentage,
       }).eq("id", settings.id);
@@ -293,15 +292,9 @@ export default function SettingsPage() {
                     <p className="text-xs text-[#64748b]">כאשר כל תתי המשימות הושלמו, סמן משימה כהושלמה אוטומטית</p>
                   </div>
                 </label>
-                <label className="flex items-center gap-3 cursor-pointer">
-                  <input type="checkbox" checked={settings.task_delete_approval || true}
-                    onChange={e => setSettings((p: any) => ({ ...p, task_delete_approval: e.target.checked }))}
-                    className="w-4 h-4 rounded" />
-                  <div>
-                    <p className="text-sm font-medium">אישור מחיקת משימות</p>
-                    <p className="text-xs text-[#64748b]">עובד צריך אישור מנהל למחיקת משימה</p>
-                  </div>
-                </label>
+                <p className="text-xs text-[#64748b] bg-[#f8fafc] rounded-lg p-3">
+                  הרשאת מחיקת משימות נקבעת כעת לכל עובד בנפרד — בטאב "משתמשים", בעריכת כל עובד.
+                </p>
                 <Button onClick={handleSaveSettings} loading={savingSettings}>
                   <Save className="h-4 w-4" /> שמור
                 </Button>
