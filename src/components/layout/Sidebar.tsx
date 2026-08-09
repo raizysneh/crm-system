@@ -10,9 +10,10 @@ import {
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
+import { useSidebarStore } from "@/store/sidebarStore";
 import { supabase } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 
 type NavItem = { href: string; icon: any; label: string };
 type NavGroup = { label: string; items: NavItem[] };
@@ -88,7 +89,7 @@ export default function Sidebar() {
   const pathname  = usePathname();
   const { user }  = useAuthStore();
   const router    = useRouter();
-  const [collapsed, setCollapsed] = useState(false);
+  const { collapsed, setCollapsed } = useSidebarStore();
   const { totalUnread, refresh, ensureSubscribed } = useChatStore();
 
   useEffect(() => {

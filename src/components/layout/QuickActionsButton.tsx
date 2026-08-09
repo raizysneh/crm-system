@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Zap, X, Building2, CheckSquare, Timer, TrendingUp, Calendar, Users, MessageSquare } from "lucide-react";
+import { useSidebarStore } from "@/store/sidebarStore";
 
 const ACTIONS = [
   { href: "/clients",    label: "לקוחות",  icon: Building2,    gradient: "from-blue-500 to-blue-600" },
@@ -15,14 +16,17 @@ const ACTIONS = [
 
 export default function QuickActionsButton() {
   const [open, setOpen] = useState(false);
+  const { collapsed } = useSidebarStore();
 
   return (
     <>
-      {/* FAB */}
+      {/* FAB — sits just left of the sidebar (follows it collapsing/expanding),
+          low enough on the page that it never sits over page content/text. */}
       <button
         onClick={() => setOpen(true)}
         title="פעולות מהירות"
-        className="fixed bottom-24 left-6 z-40 w-12 h-12 rounded-full bg-[#16a34a] text-white shadow-lg hover:bg-[#15803d] hover:shadow-xl hover:scale-110 active:scale-95 transition-all flex items-center justify-center"
+        style={{ right: collapsed ? 76 : 236 }}
+        className="fixed bottom-6 z-40 w-12 h-12 rounded-full bg-[#16a34a] text-white shadow-lg hover:bg-[#15803d] hover:shadow-xl hover:scale-110 active:scale-95 transition-all flex items-center justify-center"
       >
         <Zap className="h-5 w-5 fill-white" />
       </button>
