@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Zap, X, Building2, CheckSquare, Timer, TrendingUp, Calendar, Users, MessageSquare } from "lucide-react";
 import { useSidebarStore } from "@/store/sidebarStore";
+import { useAuthStore } from "@/store/authStore";
 
 const ACTIONS = [
   { href: "/clients",    label: "לקוחות",  icon: Building2,    gradient: "from-blue-500 to-blue-600" },
@@ -17,6 +18,12 @@ const ACTIONS = [
 export default function QuickActionsButton() {
   const [open, setOpen] = useState(false);
   const { collapsed } = useSidebarStore();
+  const { user } = useAuthStore();
+
+  // Rendered from the root layout (so it survives page navigation), which
+  // means it mounts on /login too — every link here is a staff-only page, so
+  // hide it entirely until a staff member is actually signed in.
+  if (!user || user.role === "client") return null;
 
   return (
     <>
