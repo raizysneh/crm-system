@@ -30,12 +30,17 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+      // TOKEN_REFRESHED fires automatically in the background (periodic silent
+      // refresh, tab refocus) — the Supabase client already keeps itself current
+      // for that, we don't need to do anything. Setting a brand-new user object
+      // on every one of those was cascading into every page's `useEffect([user])`
+      // re-firing and re-fetching its data, which read as the whole app randomly
+      // "refreshing" every so often even mid-session.
+      if (event === "TOKEN_REFRESHED") return;
+
       if (session?.user) {
         // AppLayout redirects to /login whenever (!isLoading && !user) — gate the
-        // spinner only for an actual sign-in. This event also fires on background
-        // TOKEN_REFRESHED (tab refocus, periodic refresh) — blanking the whole app
-        // behind the loading spinner on every one of those was the regression that
-        // brought the "stuck loading" complaints back, now happening mid-session too.
+        // spinner only for an actual sign-in, not every event this listener sees.
         if (event === "SIGNED_IN") setLoading(true);
         const { data: profile } = await supabase
           .from("users")
