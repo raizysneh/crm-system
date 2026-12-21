@@ -154,7 +154,7 @@ export default function PortalDocumentsPage() {
 
         <div className="flex items-center gap-3">
           <div className="relative flex-1">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94a3b8]" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9A9F94]" />
             <Input
               placeholder="חיפוש מסמך..."
               value={search}
@@ -169,15 +169,15 @@ export default function PortalDocumentsPage() {
 
         {filteredDocs.length === 0 ? (
           <Card>
-            <CardContent className="text-center py-12 text-[#94a3b8]">
+            <CardContent className="text-center py-12 text-[#9A9F94]">
               <FolderOpen className="h-12 w-12 mx-auto mb-3 opacity-20" />
               <p>אין מסמכים להצגה</p>
             </CardContent>
           </Card>
         ) : Object.entries(grouped).map(([category, catDocs]) => (
           <div key={category}>
-            <h3 className="font-bold text-[#0f172a] mb-2 flex items-center gap-2">
-              <FolderOpen className="h-4 w-4 text-[#16a34a]" /> {CATEGORY_LABELS[category] || category}
+            <h3 className="font-bold text-[#24302A] mb-2 flex items-center gap-2">
+              <FolderOpen className="h-4 w-4 text-[#4F7A5F]" /> {CATEGORY_LABELS[category] || category}
             </h3>
             <div className="space-y-2">
               {catDocs.map(doc => (
@@ -187,11 +187,11 @@ export default function PortalDocumentsPage() {
                       {FILE_ICONS[doc.file_type || ""] || "📄"}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium text-[#0f172a] truncate">{doc.title}</p>
+                      <p className="font-medium text-[#24302A] truncate">{doc.title}</p>
                       {doc.description && (
-                        <p className="text-sm text-[#64748b] truncate mt-0.5">{doc.description}</p>
+                        <p className="text-sm text-[#6B7268] truncate mt-0.5">{doc.description}</p>
                       )}
-                      <p className="text-xs text-[#94a3b8] mt-1">{formatDate(doc.created_at)}</p>
+                      <p className="text-xs text-[#9A9F94] mt-1">{formatDate(doc.created_at)}</p>
                     </div>
                     <div className="flex gap-2 shrink-0">
                       {doc.file_url && (
@@ -200,14 +200,14 @@ export default function PortalDocumentsPage() {
                             href={doc.file_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-[#e2e8f0] rounded-lg hover:bg-[#f8fafc] text-[#374151] transition-colors"
+                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-[#E6E1D6] rounded-lg hover:bg-[#F5F5F0] text-[#3A433C] transition-colors"
                           >
                             <ExternalLink className="h-3.5 w-3.5" /> פתח
                           </a>
                           <a
                             href={doc.file_url}
                             download
-                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-[#16a34a] text-white rounded-lg hover:bg-[#15803d] transition-colors"
+                            className="flex items-center gap-1.5 text-xs px-3 py-1.5 bg-[#4F7A5F] text-white rounded-lg hover:bg-[#3E6350] transition-colors"
                           >
                             <Download className="h-3.5 w-3.5" /> הורד
                           </a>
@@ -267,15 +267,15 @@ export default function PortalDocumentsPage() {
                 />
                 <div
                   onClick={() => fileRef.current?.click()}
-                  className="border-2 border-dashed border-[#e2e8f0] rounded-lg p-4 text-center cursor-pointer hover:border-[#16a34a] hover:bg-[#f0fdf4] transition-colors"
+                  className="border-2 border-dashed border-[#E6E1D6] rounded-lg p-4 text-center cursor-pointer hover:border-[#4F7A5F] hover:bg-[#EEF3EF] transition-colors"
                 >
                   {file ? (
-                    <p className="text-sm text-[#16a34a]">✓ {file.name}</p>
+                    <p className="text-sm text-[#4F7A5F]">✓ {file.name}</p>
                   ) : (
                     <>
-                      <Upload className="h-8 w-8 mx-auto mb-1 text-[#94a3b8]" />
-                      <p className="text-sm text-[#64748b]">לחצי להעלאת קובץ</p>
-                      <p className="text-xs text-[#94a3b8]">PDF, Word, Excel, תמונות</p>
+                      <Upload className="h-8 w-8 mx-auto mb-1 text-[#9A9F94]" />
+                      <p className="text-sm text-[#6B7268]">לחצי להעלאת קובץ</p>
+                      <p className="text-xs text-[#9A9F94]">PDF, Word, Excel, תמונות</p>
                     </>
                   )}
                 </div>

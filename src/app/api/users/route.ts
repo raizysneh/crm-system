@@ -56,7 +56,8 @@ export async function POST(req: NextRequest) {
       if (authError.message.includes("already been registered") || authError.message.includes("already registered")) {
         // Find existing auth user by listing and filtering
         const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
-        const existing = list?.users?.find(u => u.email === email);
+        const users = (list?.users ?? []) as { id: string; email?: string }[];
+        const existing = users.find(u => u.email === email);
         if (!existing) return NextResponse.json({ error: authError.message }, { status: 400 });
         authUserId = existing.id;
         // Update password if provided
@@ -96,25 +97,25 @@ export async function POST(req: NextRequest) {
         to: email,
         subject: "ברוכים הבאים למערכת CRM – פרטי כניסה",
         html: `
-          <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#f8fafc;border-radius:12px;">
+          <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#F5F5F0;border-radius:12px;">
             <div style="text-align:center;margin-bottom:24px;">
-              <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;background:#16a34a;border-radius:16px;margin-bottom:12px;">
+              <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;background:#4F7A5F;border-radius:16px;margin-bottom:12px;">
                 <span style="color:white;font-size:28px;">🏢</span>
               </div>
-              <h1 style="color:#0f172a;margin:0;font-size:22px;">ברוכים הבאים למערכת CRM</h1>
+              <h1 style="color:#24302A;margin:0;font-size:22px;">ברוכים הבאים למערכת CRM</h1>
             </div>
-            <p style="color:#374151;text-align:center;">שלום ${full_name}, נוצר עבורך חשבון במערכת הניהול.</p>
-            <div style="background:white;border:1px solid #e2e8f0;border-radius:10px;padding:20px;margin:20px 0;">
-              <p style="margin:0 0 10px;color:#374151;font-weight:600;">פרטי כניסה:</p>
-              <p style="margin:4px 0;color:#374151;">📧 <strong>מייל:</strong> ${email}</p>
-              <p style="margin:4px 0;color:#374151;">🔑 <strong>סיסמה:</strong> ${usedPassword}</p>
+            <p style="color:#3A433C;text-align:center;">שלום ${full_name}, נוצר עבורך חשבון במערכת הניהול.</p>
+            <div style="background:white;border:1px solid #E6E1D6;border-radius:10px;padding:20px;margin:20px 0;">
+              <p style="margin:0 0 10px;color:#3A433C;font-weight:600;">פרטי כניסה:</p>
+              <p style="margin:4px 0;color:#3A433C;">📧 <strong>מייל:</strong> ${email}</p>
+              <p style="margin:4px 0;color:#3A433C;">🔑 <strong>סיסמה:</strong> ${usedPassword}</p>
             </div>
             <div style="margin:28px 0;text-align:center;">
-              <a href="${appUrl}/login" style="background:#16a34a;color:white;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;">כניסה למערכת</a>
+              <a href="${appUrl}/login" style="background:#4F7A5F;color:white;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;">כניסה למערכת</a>
             </div>
-            <p style="color:#94a3b8;font-size:12px;text-align:center;">מומלץ לשנות את הסיסמה לאחר הכניסה הראשונה.</p>
-            <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0;" />
-            <p style="color:#94a3b8;font-size:11px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
+            <p style="color:#9A9F94;font-size:12px;text-align:center;">מומלץ לשנות את הסיסמה לאחר הכניסה הראשונה.</p>
+            <hr style="border:none;border-top:1px solid #EFECE4;margin:20px 0;" />
+            <p style="color:#9A9F94;font-size:11px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
           </div>`,
       });
     } catch (mailErr: any) {
@@ -155,20 +156,20 @@ export async function PATCH(req: NextRequest) {
         to: email,
         subject: "הוזמנת למערכת CRM",
         html: `
-          <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#f8fafc;border-radius:12px;">
+          <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#F5F5F0;border-radius:12px;">
             <div style="text-align:center;margin-bottom:24px;">
-              <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;background:#16a34a;border-radius:16px;margin-bottom:12px;">
+              <div style="display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;background:#4F7A5F;border-radius:16px;margin-bottom:12px;">
                 <span style="color:white;font-size:28px;">🏢</span>
               </div>
-              <h1 style="color:#0f172a;margin:0;font-size:22px;">ברוכים הבאים למערכת CRM</h1>
+              <h1 style="color:#24302A;margin:0;font-size:22px;">ברוכים הבאים למערכת CRM</h1>
             </div>
-            <p style="color:#374151;text-align:center;">הוזמנת להצטרף למערכת הניהול שלנו.</p>
+            <p style="color:#3A433C;text-align:center;">הוזמנת להצטרף למערכת הניהול שלנו.</p>
             <div style="margin:28px 0;text-align:center;">
-              <a href="${inviteUrl}" style="background:#16a34a;color:white;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;">הגדר סיסמה והצטרף</a>
+              <a href="${inviteUrl}" style="background:#4F7A5F;color:white;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;font-size:15px;">הגדר סיסמה והצטרף</a>
             </div>
-            <p style="color:#94a3b8;font-size:12px;text-align:center;">הקישור בתוקף ל-24 שעות.<br/>אם לא ביקשת הזמנה זו, ניתן להתעלם ממייל זה.</p>
-            <hr style="border:none;border-top:1px solid #f1f5f9;margin:20px 0;" />
-            <p style="color:#94a3b8;font-size:11px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
+            <p style="color:#9A9F94;font-size:12px;text-align:center;">הקישור בתוקף ל-24 שעות.<br/>אם לא ביקשת הזמנה זו, ניתן להתעלם ממייל זה.</p>
+            <hr style="border:none;border-top:1px solid #EFECE4;margin:20px 0;" />
+            <p style="color:#9A9F94;font-size:11px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
           </div>`,
       });
       return NextResponse.json({ ok: true });

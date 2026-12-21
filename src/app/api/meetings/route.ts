@@ -80,23 +80,23 @@ async function sendMeetingInvite(
     const appUrl  = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
     const html = `
-      <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#f8fafc;border-radius:12px;">
-        <h2 style="color:#16a34a;margin-bottom:8px;">📅 פגישה ${action}</h2>
-        <h3 style="color:#0f172a;margin-bottom:16px;">${meeting.title}</h3>
+      <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#F5F5F0;border-radius:12px;">
+        <h2 style="color:#4F7A5F;margin-bottom:8px;">📅 פגישה ${action}</h2>
+        <h3 style="color:#24302A;margin-bottom:16px;">${meeting.title}</h3>
         <table style="width:100%;border-collapse:collapse;background:white;border-radius:8px;overflow:hidden;">
-          <tr style="border-bottom:1px solid #f1f5f9;">
-            <td style="padding:10px 16px;color:#64748b;width:110px;">תאריך ושעה</td>
+          <tr style="border-bottom:1px solid #EFECE4;">
+            <td style="padding:10px 16px;color:#6B7268;width:110px;">תאריך ושעה</td>
             <td style="padding:10px 16px;font-weight:600;">${dateStr}${endStr ? ` – ${endStr.split(" ").pop()}` : ""}</td>
           </tr>
-          ${meeting.location ? `<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:10px 16px;color:#64748b;">מיקום</td><td style="padding:10px 16px;">${meeting.location}</td></tr>` : ""}
-          ${meeting.meeting_link ? `<tr style="border-bottom:1px solid #f1f5f9;"><td style="padding:10px 16px;color:#64748b;">קישור</td><td style="padding:10px 16px;"><a href="${meeting.meeting_link}" style="color:#16a34a;">${meeting.meeting_link}</a></td></tr>` : ""}
-          ${meeting.customer?.company_name ? `<tr><td style="padding:10px 16px;color:#64748b;">לקוח</td><td style="padding:10px 16px;">${meeting.customer.company_name}</td></tr>` : ""}
+          ${meeting.location ? `<tr style="border-bottom:1px solid #EFECE4;"><td style="padding:10px 16px;color:#6B7268;">מיקום</td><td style="padding:10px 16px;">${meeting.location}</td></tr>` : ""}
+          ${meeting.meeting_link ? `<tr style="border-bottom:1px solid #EFECE4;"><td style="padding:10px 16px;color:#6B7268;">קישור</td><td style="padding:10px 16px;"><a href="${meeting.meeting_link}" style="color:#4F7A5F;">${meeting.meeting_link}</a></td></tr>` : ""}
+          ${meeting.customer?.company_name ? `<tr><td style="padding:10px 16px;color:#6B7268;">לקוח</td><td style="padding:10px 16px;">${meeting.customer.company_name}</td></tr>` : ""}
         </table>
-        ${meeting.notes ? `<p style="margin-top:16px;color:#64748b;font-size:14px;"><strong>הערות:</strong> ${meeting.notes}</p>` : ""}
+        ${meeting.notes ? `<p style="margin-top:16px;color:#6B7268;font-size:14px;"><strong>הערות:</strong> ${meeting.notes}</p>` : ""}
         <div style="margin-top:24px;text-align:center;">
-          <a href="${appUrl}/calendar" style="background:#16a34a;color:white;padding:10px 24px;border-radius:8px;text-decoration:none;font-weight:600;">פתח יומן</a>
+          <a href="${appUrl}/calendar" style="background:#4F7A5F;color:white;padding:10px 24px;border-radius:8px;text-decoration:none;font-weight:600;">פתח יומן</a>
         </div>
-        <p style="margin-top:20px;color:#94a3b8;font-size:12px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
+        <p style="margin-top:20px;color:#9A9F94;font-size:12px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
       </div>`;
 
     await sendMail({ to: emails, subject: `${action}: ${meeting.title} — ${dateStr}`, html });

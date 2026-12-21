@@ -116,7 +116,7 @@ export default function Sidebar() {
   return (
     <aside className={cn(
       "fixed top-0 right-0 h-full flex flex-col z-40 transition-all duration-300 select-none",
-      "bg-gradient-to-b from-[#0d1629] to-[#0f172a]",
+      "bg-gradient-to-b from-[#1E2923] to-[#24302A]",
       collapsed ? "w-[60px]" : "w-[220px]"
     )}>
 
@@ -125,19 +125,19 @@ export default function Sidebar() {
         "flex items-center gap-2.5 border-b border-white/5",
         collapsed ? "px-3 py-4 justify-center" : "px-4 py-4"
       )}>
-        <div className="w-8 h-8 bg-[#16a34a] rounded-lg flex items-center justify-center shrink-0 shadow-lg shadow-green-900/40">
+        <div className="w-8 h-8 bg-[#4F7A5F] rounded-lg flex items-center justify-center shrink-0 shadow-lg shadow-green-900/40">
           <Building2 className="h-4 w-4 text-white" />
         </div>
         {!collapsed && (
           <div className="overflow-hidden flex-1">
             <p className="text-white font-bold text-sm leading-tight">מערכת CRM</p>
-            <p className="text-[#475569] text-[10px] mt-0.5">ניהול עסקי</p>
+            <p className="text-[#55645A] text-[10px] mt-0.5">ניהול עסקי</p>
           </div>
         )}
         <button
           onClick={() => setCollapsed(!collapsed)}
           className={cn(
-            "text-[#475569] hover:text-white rounded-md p-1 hover:bg-white/5",
+            "text-[#55645A] hover:text-white rounded-md p-1 hover:bg-white/5",
             collapsed && "mt-0"
           )}
           title={collapsed ? "הרחב תפריט" : "כווץ תפריט"}
@@ -151,7 +151,7 @@ export default function Sidebar() {
         {groups.map((group) => (
           <div key={group.label}>
             {!collapsed && (
-              <p className="text-[#334155] text-[9px] font-bold uppercase tracking-widest px-3 mb-1.5">
+              <p className="text-[#3E4F44] text-[9px] font-bold uppercase tracking-widest px-3 mb-1.5">
                 {group.label}
               </p>
             )}
@@ -167,12 +167,12 @@ export default function Sidebar() {
                         "flex items-center gap-2.5 rounded-lg text-[13px] font-medium relative group/nav",
                         collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2",
                         isActive
-                          ? "bg-[#16a34a]/15 text-[#4ade80]"
-                          : "text-[#94a3b8] hover:text-[#e2e8f0] hover:bg-white/5"
+                          ? "bg-[#4F7A5F]/15 text-[#4ade80]"
+                          : "text-[#9A9F94] hover:text-[#E6E1D6] hover:bg-white/5"
                       )}
                     >
                       {isActive && (
-                        <span className="absolute right-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-[#16a34a] rounded-full" />
+                        <span className="absolute right-0 top-1/2 -translate-y-1/2 w-0.5 h-5 bg-[#4F7A5F] rounded-full" />
                       )}
                       <item.icon className={cn("shrink-0", collapsed ? "h-5 w-5" : "h-4 w-4")} />
                       {!collapsed && <span className="flex-1">{item.label}</span>}
@@ -187,7 +187,7 @@ export default function Sidebar() {
 
                       {/* Tooltip when collapsed */}
                       {collapsed && (
-                        <div className="absolute right-full mr-2 px-2 py-1 bg-[#1e293b] text-white text-xs rounded-md whitespace-nowrap
+                        <div className="absolute right-full mr-2 px-2 py-1 bg-[#34473B] text-white text-xs rounded-md whitespace-nowrap
                           opacity-0 group-hover/nav:opacity-100 pointer-events-none transition-opacity shadow-xl border border-white/10 z-50">
                           {item.label}
                         </div>
@@ -205,12 +205,12 @@ export default function Sidebar() {
       <div className="border-t border-white/5 p-2.5 space-y-1">
         {!collapsed && user && (
           <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg bg-white/5 mb-1">
-            <div className="w-7 h-7 bg-[#16a34a] rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
+            <div className="w-7 h-7 bg-[#4F7A5F] rounded-full flex items-center justify-center text-white text-xs font-bold shrink-0">
               {user.full_name?.charAt(0) || "?"}
             </div>
             <div className="overflow-hidden flex-1 min-w-0">
               <p className="text-white text-xs font-semibold truncate leading-tight">{user.full_name}</p>
-              <p className="text-[#475569] text-[10px] truncate">{roleLabel}</p>
+              <p className="text-[#55645A] text-[10px] truncate">{roleLabel}</p>
             </div>
           </div>
         )}
@@ -218,7 +218,7 @@ export default function Sidebar() {
           onClick={handleLogout}
           title="התנתק"
           className={cn(
-            "flex items-center gap-2.5 w-full rounded-lg text-[13px] text-[#64748b] hover:text-red-400 hover:bg-red-950/30",
+            "flex items-center gap-2.5 w-full rounded-lg text-[13px] text-[#6B7268] hover:text-red-400 hover:bg-red-950/30",
             collapsed ? "justify-center px-2 py-2.5" : "px-3 py-2"
           )}
         >

@@ -136,17 +136,17 @@ export default function UserFormDialog({ user, onClose, onSave }: Props) {
           </div>
 
           {watch("role") === "employee" && (
-            <label className="flex items-center gap-3 cursor-pointer bg-[#f8fafc] rounded-lg p-3">
+            <label className="flex items-center gap-3 cursor-pointer bg-[#F5F5F0] rounded-lg p-3">
               <input type="checkbox" {...register("can_delete_tasks")} className="w-4 h-4 rounded" />
               <div>
                 <p className="text-sm font-medium">מחיקת משימות ללא אישור</p>
-                <p className="text-xs text-[#64748b]">אחרת, בקשת מחיקה תישלח למנהל לאישור</p>
+                <p className="text-xs text-[#6B7268]">אחרת, בקשת מחיקה תישלח למנהל לאישור</p>
               </div>
             </label>
           )}
 
           {!user && (
-            <p className="text-xs text-[#64748b] bg-[#f8fafc] rounded-lg p-3">
+            <p className="text-xs text-[#6B7268] bg-[#F5F5F0] rounded-lg p-3">
               המשתמש יקבל הודעה למייל עם פרטי ההתחברות. אם המייל לא מגיע, בדקו את תיבת הספאם ואת הגדרות השולח בחשבון ה-SMTP
             </p>
           )}

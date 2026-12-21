@@ -50,8 +50,8 @@ export default function TaskKanban({ tasks, onStatusChange, onRefresh }: Props) 
           >
             <div className={cn("rounded-xl border-2 border-dashed p-3 min-h-[400px]", col.color)}>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-semibold text-sm text-[#374151]">{col.label}</h3>
-                <span className="text-xs bg-white rounded-full px-2 py-0.5 font-medium text-[#64748b]">
+                <h3 className="font-semibold text-sm text-[#3A433C]">{col.label}</h3>
+                <span className="text-xs bg-white rounded-full px-2 py-0.5 font-medium text-[#6B7268]">
                   {colTasks.length}
                 </span>
               </div>
@@ -61,11 +61,11 @@ export default function TaskKanban({ tasks, onStatusChange, onRefresh }: Props) 
                     key={task.id}
                     draggable
                     onDragStart={(e) => handleDragStart(e, task.id)}
-                    className="bg-white rounded-lg border border-[#e2e8f0] p-3 cursor-grab hover:shadow-md transition-shadow"
+                    className="bg-white rounded-lg border border-[#E6E1D6] p-3 cursor-grab hover:shadow-md transition-shadow"
                   >
                     <div className="flex items-start justify-between gap-2 mb-2">
                       <Link href={`/tasks/${task.id}`}>
-                        <p className="text-sm font-medium text-[#0f172a] hover:text-[#16a34a] leading-tight">
+                        <p className="text-sm font-medium text-[#24302A] hover:text-[#4F7A5F] leading-tight">
                           {task.title}
                         </p>
                       </Link>
@@ -75,11 +75,11 @@ export default function TaskKanban({ tasks, onStatusChange, onRefresh }: Props) 
                       )} />
                     </div>
                     {task.customer && (
-                      <span className="text-xs bg-[#f1f5f9] text-[#64748b] px-2 py-0.5 rounded-full">
+                      <span className="text-xs bg-[#EFECE4] text-[#6B7268] px-2 py-0.5 rounded-full">
                         {task.customer.company_name}
                       </span>
                     )}
-                    <div className="flex items-center justify-between mt-2 text-xs text-[#94a3b8]">
+                    <div className="flex items-center justify-between mt-2 text-xs text-[#9A9F94]">
                       <div className="flex items-center gap-2">
                         {task.assigned_user && (
                           <span className="flex items-center gap-1">
@@ -107,7 +107,7 @@ export default function TaskKanban({ tasks, onStatusChange, onRefresh }: Props) 
                           });
                           toast.success("טיימר הופעל");
                         }}
-                        className="p-1 hover:text-[#16a34a] rounded"
+                        className="p-1 hover:text-[#4F7A5F] rounded"
                         title="הפעל טיימר"
                       >
                         <Timer className="h-3.5 w-3.5" />
@@ -116,7 +116,7 @@ export default function TaskKanban({ tasks, onStatusChange, onRefresh }: Props) 
                   </div>
                 ))}
                 {colTasks.length === 0 && (
-                  <div className="text-center py-6 text-[#94a3b8] text-sm">
+                  <div className="text-center py-6 text-[#9A9F94] text-sm">
                     גרור משימות לכאן
                   </div>
                 )}

@@ -28,7 +28,10 @@ const schema = z.object({
   })).optional(),
 });
 
-type FormData = z.infer<typeof schema>;
+// z.coerce makes the input side `unknown`, so the form is typed with both sides:
+// what the fields hold (input) and what onSubmit receives after parsing (output).
+type FormInput = z.input<typeof schema>;
+type FormData = z.output<typeof schema>;
 
 interface Props {
   client?: Customer | null;
@@ -39,7 +42,7 @@ interface Props {
 export default function ClientFormDialog({ client, onClose, onSave }: Props) {
   const [loading, setLoading] = useState(false);
 
-  const { register, handleSubmit, control, formState: { errors }, reset } = useForm<FormData>({
+  const { register, handleSubmit, control, formState: { errors }, reset } = useForm<FormInput, unknown, FormData>({
     resolver: zodResolver(schema),
     defaultValues: {
       company_name: client?.company_name || "",
@@ -129,7 +132,7 @@ export default function ClientFormDialog({ client, onClose, onSave }: Props) {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <Label>טלפונים</Label>
-              <button type="button" onClick={() => append({ phone: "", label: "" })} className="text-xs text-[#16a34a] flex items-center gap-1 hover:underline">
+              <button type="button" onClick={() => append({ phone: "", label: "" })} className="text-xs text-[#4F7A5F] flex items-center gap-1 hover:underline">
                 <Plus className="h-3 w-3" /> הוסף טלפון
               </button>
             </div>
@@ -147,8 +150,8 @@ export default function ClientFormDialog({ client, onClose, onSave }: Props) {
           </div>
 
           {/* Hours Package */}
-          <div className="bg-[#f8fafc] rounded-lg p-4 space-y-3">
-            <h3 className="text-sm font-medium text-[#374151]">חבילת שעות חודשית</h3>
+          <div className="bg-[#F5F5F0] rounded-lg p-4 space-y-3">
+            <h3 className="text-sm font-medium text-[#3A433C]">חבילת שעות חודשית</h3>
             <div className="grid grid-cols-3 gap-3">
               <div className="space-y-1.5">
                 <Label>שעות בחודש</Label>

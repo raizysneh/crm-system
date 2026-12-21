@@ -25,7 +25,7 @@ export default function StartTimerDialog({ onClose, onStart }: Props) {
 
   useEffect(() => {
     supabase.from("customers").select("id, company_name").eq("status", "active").order("company_name")
-      .then(({ data }) => setClients(data || []));
+      .then(({ data }) => setClients((data || []) as Customer[]));
   }, []);
 
   useEffect(() => {
@@ -35,7 +35,7 @@ export default function StartTimerDialog({ onClose, onStart }: Props) {
       .eq("customer_id", selectedClient)
       .neq("status", "completed")
       .order("title")
-      .then(({ data }) => setTasks(data || []));
+      .then(({ data }) => setTasks((data || []) as Task[]));
   }, [selectedClient]);
 
   const handleStart = () => {

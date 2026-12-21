@@ -54,7 +54,7 @@ export default function PortalTasksPage() {
           <Card>
             <CardContent className="p-3 text-center">
               <p className="text-2xl font-bold text-green-600">{tasks.length}</p>
-              <p className="text-xs text-[#64748b]">משימות שהושלמו</p>
+              <p className="text-xs text-[#6B7268]">משימות שהושלמו</p>
             </CardContent>
           </Card>
         </div>
@@ -75,7 +75,7 @@ export default function PortalTasksPage() {
         {/* Tasks */}
         {filtered.length === 0 ? (
           <Card>
-            <CardContent className="text-center py-12 text-[#94a3b8]">
+            <CardContent className="text-center py-12 text-[#9A9F94]">
               <CheckSquare className="h-12 w-12 mx-auto mb-3 opacity-20" />
               <p>אין משימות להצגה</p>
             </CardContent>
@@ -90,18 +90,18 @@ export default function PortalTasksPage() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <p className="font-semibold text-[#0f172a] line-through text-[#94a3b8]">{t.title}</p>
+                      <p className="font-semibold text-[#24302A] line-through text-[#9A9F94]">{t.title}</p>
                       <Badge variant="success" className="shrink-0 text-xs">{getStatusLabel(t.status)}</Badge>
                     </div>
-                    {t.description && <p className="text-sm text-[#64748b] mt-0.5 line-clamp-2">{t.description}</p>}
+                    {t.description && <p className="text-sm text-[#6B7268] mt-0.5 line-clamp-2">{t.description}</p>}
                     <div className="flex items-center gap-3 mt-1.5 flex-wrap">
-                      {t.project && <span className="text-xs text-[#64748b]">{t.project.name}</span>}
-                      {t.assigned_user && <span className="text-xs text-[#94a3b8]">אחראי: {t.assigned_user.full_name}</span>}
+                      {t.project && <span className="text-xs text-[#6B7268]">{t.project.name}</span>}
+                      {t.assigned_user && <span className="text-xs text-[#9A9F94]">אחראי: {t.assigned_user.full_name}</span>}
                     </div>
                     {t.subtasks_count > 0 && (
                       <div className="flex items-center gap-2 mt-2">
                         <Progress value={t.progress} className="flex-1 h-1.5" />
-                        <span className="text-xs text-[#94a3b8]">{t.completed_subtasks}/{t.subtasks_count}</span>
+                        <span className="text-xs text-[#9A9F94]">{t.completed_subtasks}/{t.subtasks_count}</span>
                       </div>
                     )}
                   </div>

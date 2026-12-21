@@ -39,7 +39,7 @@ export default function PortalPage() {
   if (!data?.customer) return (
     <div>
       <Header title="הפורטל שלי" />
-      <div className="p-12 text-center text-[#94a3b8]">
+      <div className="p-12 text-center text-[#9A9F94]">
         <AlertCircle className="h-16 w-16 mx-auto mb-4 opacity-20" />
         <p className="text-lg font-medium mb-2">הפרופיל שלך טרם קושר ללקוח</p>
         <p className="text-sm">פנה למנהל המערכת לקישור חשבונך ללקוח.</p>
@@ -61,23 +61,23 @@ export default function PortalPage() {
       <div className="p-6 space-y-6">
 
         {/* Customer card */}
-        <Card className="bg-gradient-to-l from-[#f0fdf4] to-white border-[#bbf7d0]">
+        <Card className="bg-gradient-to-l from-[#EEF3EF] to-white border-[#C9DCCF]">
           <CardContent className="p-5 flex items-center gap-5">
             {customer.logo_url ? (
-              <img src={customer.logo_url} alt={customer.company_name} className="w-16 h-16 rounded-xl object-contain border border-[#e2e8f0]" />
+              <img src={customer.logo_url} alt={customer.company_name} className="w-16 h-16 rounded-xl object-contain border border-[#E6E1D6]" />
             ) : (
-              <div className="w-16 h-16 rounded-xl bg-[#16a34a] flex items-center justify-center text-white text-2xl font-bold">
+              <div className="w-16 h-16 rounded-xl bg-[#4F7A5F] flex items-center justify-center text-white text-2xl font-bold">
                 {customer.company_name.charAt(0)}
               </div>
             )}
             <div>
-              <h2 className="text-xl font-bold text-[#0f172a]">{customer.company_name}</h2>
-              {customer.contact_name && <p className="text-sm text-[#64748b]">{customer.contact_name}</p>}
-              {customer.email && <p className="text-sm text-[#94a3b8]">{customer.email}</p>}
+              <h2 className="text-xl font-bold text-[#24302A]">{customer.company_name}</h2>
+              {customer.contact_name && <p className="text-sm text-[#6B7268]">{customer.contact_name}</p>}
+              {customer.email && <p className="text-sm text-[#9A9F94]">{customer.email}</p>}
             </div>
             <div className="mr-auto text-center">
-              <div className="text-3xl font-bold text-[#16a34a]">{overallProgress}%</div>
-              <div className="text-xs text-[#64748b]">התקדמות כוללת</div>
+              <div className="text-3xl font-bold text-[#4F7A5F]">{overallProgress}%</div>
+              <div className="text-xs text-[#6B7268]">התקדמות כוללת</div>
               <Progress value={overallProgress} className="h-2 w-24 mt-1" />
             </div>
           </CardContent>
@@ -91,10 +91,10 @@ export default function PortalPage() {
           ].map(s => (
             <Card key={s.label}>
               <CardContent className="p-4 flex items-center gap-3">
-                <div className={cn("p-2.5 rounded-lg bg-[#f8fafc]", s.color)}>{s.icon}</div>
+                <div className={cn("p-2.5 rounded-lg bg-[#F5F5F0]", s.color)}>{s.icon}</div>
                 <div>
                   <p className={cn("text-2xl font-bold", s.color)}>{s.value}</p>
-                  <p className="text-xs text-[#64748b]">{s.label}</p>
+                  <p className="text-xs text-[#6B7268]">{s.label}</p>
                 </div>
               </CardContent>
             </Card>
@@ -107,28 +107,28 @@ export default function PortalPage() {
           <Card>
             <CardContent className="p-5">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-[#0f172a] flex items-center gap-2">
+                <h3 className="font-bold text-[#24302A] flex items-center gap-2">
                   <FolderOpen className="h-4 w-4 text-blue-500" /> פרויקטים
                 </h3>
               </div>
               {projects.length === 0 ? (
-                <p className="text-sm text-[#94a3b8] text-center py-6">אין פרויקטים</p>
+                <p className="text-sm text-[#9A9F94] text-center py-6">אין פרויקטים</p>
               ) : (
                 <div className="space-y-3">
                   {projects.map((p: any) => (
-                    <div key={p.id} className="p-3.5 rounded-xl border border-[#f1f5f9] hover:border-[#e2e8f0]">
+                    <div key={p.id} className="p-3.5 rounded-xl border border-[#EFECE4] hover:border-[#E6E1D6]">
                       <div className="flex items-center justify-between mb-2">
-                        <span className="font-semibold text-[#0f172a] text-sm">{p.name}</span>
+                        <span className="font-semibold text-[#24302A] text-sm">{p.name}</span>
                         <span className={cn("text-xs px-2 py-0.5 rounded-full font-medium", getStatusColor(p.status))}>
                           {getStatusLabel(p.status)}
                         </span>
                       </div>
-                      {p.description && <p className="text-xs text-[#64748b] mb-2">{p.description}</p>}
+                      {p.description && <p className="text-xs text-[#6B7268] mb-2">{p.description}</p>}
                       <div className="flex items-center gap-2">
                         <Progress value={p.progress} className="flex-1 h-2" />
-                        <span className="text-xs font-semibold text-[#16a34a] w-10 text-left">{p.progress}%</span>
+                        <span className="text-xs font-semibold text-[#4F7A5F] w-10 text-left">{p.progress}%</span>
                       </div>
-                      <p className="text-xs text-[#94a3b8] mt-1">{p.completed_tasks}/{p.tasks_count} משימות הושלמו</p>
+                      <p className="text-xs text-[#9A9F94] mt-1">{p.completed_tasks}/{p.tasks_count} משימות הושלמו</p>
                     </div>
                   ))}
                 </div>
@@ -140,25 +140,25 @@ export default function PortalPage() {
           <Card>
             <CardContent className="p-5">
               <div className="flex items-center justify-between mb-4">
-                <h3 className="font-bold text-[#0f172a] flex items-center gap-2">
+                <h3 className="font-bold text-[#24302A] flex items-center gap-2">
                   <CheckSquare className="h-4 w-4 text-green-600" /> משימות שהושלמו לאחרונה
                 </h3>
-                <Link href="/portal/tasks" className="text-xs text-[#16a34a] hover:underline">הכל</Link>
+                <Link href="/portal/tasks" className="text-xs text-[#4F7A5F] hover:underline">הכל</Link>
               </div>
               {tasks.length === 0 ? (
-                <p className="text-sm text-[#94a3b8] text-center py-6">אין משימות שהושלמו עדיין</p>
+                <p className="text-sm text-[#9A9F94] text-center py-6">אין משימות שהושלמו עדיין</p>
               ) : (
                 <div className="space-y-2">
                   {tasks.slice(0, 6).map((t: any) => (
-                    <div key={t.id} className="flex items-start gap-3 p-2.5 rounded-lg border border-[#f8fafc] hover:border-[#e2e8f0]">
+                    <div key={t.id} className="flex items-start gap-3 p-2.5 rounded-lg border border-[#F5F5F0] hover:border-[#E6E1D6]">
                       <div className="w-2 h-2 rounded-full mt-1.5 shrink-0 bg-green-400" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium line-through text-[#94a3b8]">{t.title}</p>
-                        {t.project && <span className="text-xs text-[#94a3b8]">{t.project.name}</span>}
+                        <p className="text-sm font-medium line-through text-[#9A9F94]">{t.title}</p>
+                        {t.project && <span className="text-xs text-[#9A9F94]">{t.project.name}</span>}
                         {t.subtasks_count > 0 && (
                           <div className="flex items-center gap-1.5 mt-1">
                             <Progress value={t.progress} className="w-16 h-1" />
-                            <span className="text-xs text-[#94a3b8]">{t.completed_subtasks}/{t.subtasks_count}</span>
+                            <span className="text-xs text-[#9A9F94]">{t.completed_subtasks}/{t.subtasks_count}</span>
                           </div>
                         )}
                       </div>

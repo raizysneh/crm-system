@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Building2, Lock, Mail, ShieldOff } from "lucide-react";
+import { Eye, EyeOff, Lock, Mail, ShieldOff } from "lucide-react";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
@@ -135,19 +135,18 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#f0fdf4] to-[#dcfce7] p-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#EEF3EF] to-[#DDE8E0] p-4">
       <div className="w-full max-w-md">
 
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-16 h-16 bg-[#16a34a] rounded-2xl mb-4 shadow-lg">
-            <Building2 className="h-8 w-8 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-[#0f172a]">מערכת CRM</h1>
-          <p className="text-[#64748b] text-sm mt-1">ניהול לקוחות, משימות ועובדים</p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="זינוק על" className="h-20 w-auto mx-auto mb-4" />
+          <h1 className="text-2xl font-bold text-[#24302A]">מערכת CRM</h1>
+          <p className="text-[#6B7268] text-sm mt-1">ניהול לקוחות, משימות ועובדים</p>
         </div>
 
-        <div className="bg-white rounded-2xl shadow-xl border border-[#e2e8f0] overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-xl border border-[#E6E1D6] overflow-hidden">
           <div className="p-8">
 
             {/* ── LOGIN ── */}
@@ -156,7 +155,7 @@ export default function LoginPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="email">כתובת מייל</Label>
                   <div className="relative">
-                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94a3b8]" />
+                    <Mail className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9A9F94]" />
                     <Input id="email" type="email" placeholder="name@company.com"
                       className="pr-10" autoComplete="email" dir="ltr"
                       {...loginForm.register("email")} />
@@ -169,13 +168,13 @@ export default function LoginPage() {
                 <div className="space-y-1.5">
                   <Label htmlFor="password">סיסמה</Label>
                   <div className="relative">
-                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94a3b8]" />
+                    <Lock className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9A9F94]" />
                     <Input id="password" type={showPassword ? "text" : "password"}
                       placeholder="••••••••" className="pr-10 pl-10"
                       autoComplete="current-password" dir="ltr"
                       {...loginForm.register("password")} />
                     <button type="button" onClick={() => setShowPassword(p => !p)}
-                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#94a3b8] hover:text-[#64748b]">
+                      className="absolute left-3 top-1/2 -translate-y-1/2 text-[#9A9F94] hover:text-[#6B7268]">
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
@@ -186,7 +185,7 @@ export default function LoginPage() {
 
                 <div className="flex justify-end">
                   <button type="button" onClick={() => setMode("forgot")}
-                    className="text-sm text-[#16a34a] hover:underline">
+                    className="text-sm text-[#4F7A5F] hover:underline">
                     שכחתי סיסמה
                   </button>
                 </div>
@@ -195,7 +194,7 @@ export default function LoginPage() {
                   {isLoading ? "מתחבר..." : "התחבר"}
                 </Button>
 
-                <p className="text-xs text-[#94a3b8] text-center">
+                <p className="text-xs text-[#9A9F94] text-center">
                   אין לך חשבון? פני למנהל המערכת כדי שייצור לך אחד.
                 </p>
               </form>
@@ -208,8 +207,8 @@ export default function LoginPage() {
                   <ShieldOff className="h-7 w-7 text-amber-500" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-[#0f172a] mb-1">אימות דו-שלבי פעיל</h2>
-                  <p className="text-sm text-[#64748b]">
+                  <h2 className="text-lg font-bold text-[#24302A] mb-1">אימות דו-שלבי פעיל</h2>
+                  <p className="text-sm text-[#6B7268]">
                     החשבון שלך מוגן באימות טלפוני (OTP).<br />
                     לחצי על הכפתור למטה להסרתו ולהתחברות ישירה במייל וסיסמה.
                   </p>
@@ -218,7 +217,7 @@ export default function LoginPage() {
                   {mfaRemoving ? "מסיר אימות..." : "הסר אימות טלפוני והתחבר"}
                 </Button>
                 <button type="button" onClick={() => setMode("login")}
-                  className="text-sm text-[#94a3b8] hover:text-[#64748b]">
+                  className="text-sm text-[#9A9F94] hover:text-[#6B7268]">
                   חזרה
                 </button>
               </div>
@@ -227,8 +226,8 @@ export default function LoginPage() {
             {/* ── FORGOT PASSWORD ── */}
             {mode === "forgot" && (
               <>
-                <h2 className="text-xl font-semibold text-[#0f172a] mb-2 text-center">איפוס סיסמה</h2>
-                <p className="text-sm text-[#64748b] text-center mb-6">
+                <h2 className="text-xl font-semibold text-[#24302A] mb-2 text-center">איפוס סיסמה</h2>
+                <p className="text-sm text-[#6B7268] text-center mb-6">
                   הכנס את כתובת המייל שלך ונשלח לך קישור לאיפוס
                 </p>
                 <div className="space-y-4">
@@ -241,7 +240,7 @@ export default function LoginPage() {
                     שלח קישור לאיפוס
                   </Button>
                   <button type="button" onClick={() => setMode("login")}
-                    className="w-full text-sm text-[#64748b] hover:text-[#0f172a]">
+                    className="w-full text-sm text-[#6B7268] hover:text-[#24302A]">
                     חזרה להתחברות
                   </button>
                 </div>
@@ -251,7 +250,7 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <p className="text-center text-xs text-[#94a3b8] mt-6">
+        <p className="text-center text-xs text-[#9A9F94] mt-6">
           מערכת CRM &copy; {new Date().getFullYear()}
         </p>
       </div>

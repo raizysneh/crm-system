@@ -42,46 +42,46 @@ function Content() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#f0fdf4] to-[#dcfce7] p-4" dir="rtl">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-[#e2e8f0] p-8 text-center">
-        <div className="inline-flex items-center justify-center w-14 h-14 bg-[#16a34a] rounded-2xl mb-4">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-[#EEF3EF] to-[#DDE8E0] p-4" dir="rtl">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-[#E6E1D6] p-8 text-center">
+        <div className="inline-flex items-center justify-center w-14 h-14 bg-[#4F7A5F] rounded-2xl mb-4">
           <Building2 className="h-7 w-7 text-white" />
         </div>
 
-        {state === "loading" && <p className="text-[#64748b]">טוען...</p>}
+        {state === "loading" && <p className="text-[#6B7268]">טוען...</p>}
 
         {state === "invalid" && (
           <>
             <XCircle className="h-10 w-10 text-red-400 mx-auto mb-3" />
-            <p className="font-semibold text-[#0f172a]">קישור לא תקין</p>
-            <p className="text-sm text-[#64748b] mt-1">הקישור פגום או שפג תוקפו.</p>
+            <p className="font-semibold text-[#24302A]">קישור לא תקין</p>
+            <p className="text-sm text-[#6B7268] mt-1">הקישור פגום או שפג תוקפו.</p>
           </>
         )}
 
         {state === "error" && (
           <>
             <XCircle className="h-10 w-10 text-red-400 mx-auto mb-3" />
-            <p className="font-semibold text-[#0f172a]">שגיאה</p>
-            <p className="text-sm text-[#64748b] mt-1">נסה שוב מאוחר יותר.</p>
+            <p className="font-semibold text-[#24302A]">שגיאה</p>
+            <p className="text-sm text-[#6B7268] mt-1">נסה שוב מאוחר יותר.</p>
           </>
         )}
 
         {state === "resolved" && (
           <>
-            <CheckCircle2 className="h-10 w-10 text-[#16a34a] mx-auto mb-3" />
-            <p className="font-semibold text-[#0f172a]">הבקשה כבר טופלה</p>
-            <p className="text-sm text-[#64748b] mt-1">מנהל אחר כבר הגיב לבקשה הזו.</p>
+            <CheckCircle2 className="h-10 w-10 text-[#4F7A5F] mx-auto mb-3" />
+            <p className="font-semibold text-[#24302A]">הבקשה כבר טופלה</p>
+            <p className="text-sm text-[#6B7268] mt-1">מנהל אחר כבר הגיב לבקשה הזו.</p>
           </>
         )}
 
         {state === "ready" && (
           <>
             <Trash2 className="h-10 w-10 text-amber-500 mx-auto mb-3" />
-            <p className="font-semibold text-[#0f172a] mb-1">בקשת מחיקת משימה</p>
-            <p className="text-sm text-[#64748b] mb-6">"{title}"</p>
+            <p className="font-semibold text-[#24302A] mb-1">בקשת מחיקת משימה</p>
+            <p className="text-sm text-[#6B7268] mb-6">"{title}"</p>
             <div className="flex gap-2">
               <button onClick={() => act("reject")} disabled={busy}
-                className="flex-1 h-10 rounded-xl border border-[#e2e8f0] text-sm font-medium text-[#374151] hover:bg-[#f8fafc] disabled:opacity-50">
+                className="flex-1 h-10 rounded-xl border border-[#E6E1D6] text-sm font-medium text-[#3A433C] hover:bg-[#F5F5F0] disabled:opacity-50">
                 דחה בקשה
               </button>
               <button onClick={() => act("approve")} disabled={busy}
@@ -94,16 +94,16 @@ function Content() {
 
         {state === "approved" && (
           <>
-            <CheckCircle2 className="h-10 w-10 text-[#16a34a] mx-auto mb-3" />
-            <p className="font-semibold text-[#0f172a]">המשימה נמחקה</p>
+            <CheckCircle2 className="h-10 w-10 text-[#4F7A5F] mx-auto mb-3" />
+            <p className="font-semibold text-[#24302A]">המשימה נמחקה</p>
           </>
         )}
 
         {state === "rejected" && (
           <>
-            <CheckCircle2 className="h-10 w-10 text-[#16a34a] mx-auto mb-3" />
-            <p className="font-semibold text-[#0f172a]">הבקשה נדחתה</p>
-            <p className="text-sm text-[#64748b] mt-1">המשימה לא נמחקה.</p>
+            <CheckCircle2 className="h-10 w-10 text-[#4F7A5F] mx-auto mb-3" />
+            <p className="font-semibold text-[#24302A]">הבקשה נדחתה</p>
+            <p className="text-sm text-[#6B7268] mt-1">המשימה לא נמחקה.</p>
           </>
         )}
       </div>

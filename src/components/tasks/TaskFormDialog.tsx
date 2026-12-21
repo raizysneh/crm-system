@@ -97,7 +97,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
 
   const loadProjects = async (clientId: string) => {
     const { data } = await supabase.from("projects").select("id, name").eq("customer_id", clientId);
-    setProjects(data || []);
+    setProjects((data || []) as Project[]);
   };
 
   // Existing-task subtasks (create mode uses the react-hook-form field array above instead)
@@ -318,14 +318,14 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                 <button
                   type="button"
                   onClick={() => append({ title: "" })}
-                  className="text-xs text-[#16a34a] flex items-center gap-1 hover:underline"
+                  className="text-xs text-[#4F7A5F] flex items-center gap-1 hover:underline"
                 >
                   <Plus className="h-3 w-3" /> הוסף
                 </button>
               </div>
               {fields.map((field, idx) => (
                 <div key={field.id} className="flex gap-2 items-center">
-                  <span className="text-[#94a3b8] text-sm">☐</span>
+                  <span className="text-[#9A9F94] text-sm">☐</span>
                   <Input {...register(`subtasks.${idx}.title`)} placeholder="תת משימה..." className="flex-1" />
                   <button type="button" onClick={() => remove(idx)} className="text-red-400 hover:text-red-600">
                     <X className="h-4 w-4" />
@@ -342,7 +342,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                     type="button"
                     onClick={() => handleToggleSubtask(subtask)}
                     className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                      subtask.completed ? "bg-[#16a34a] border-[#16a34a]" : "border-[#cbd5e1] hover:border-[#16a34a]"
+                      subtask.completed ? "bg-[#4F7A5F] border-[#4F7A5F]" : "border-[#D6D3C8] hover:border-[#4F7A5F]"
                     }`}
                   >
                     {subtask.completed && <Check className="h-3 w-3 text-white" />}
@@ -361,7 +361,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                     />
                   ) : (
                     <span
-                      className={`flex-1 text-sm ${subtask.completed ? "line-through text-[#94a3b8]" : "text-[#374151]"}`}
+                      className={`flex-1 text-sm ${subtask.completed ? "line-through text-[#9A9F94]" : "text-[#3A433C]"}`}
                       onDoubleClick={() => { setEditingSubId(subtask.id); setEditingSubTitle(subtask.title); }}
                     >
                       {subtask.title}
@@ -369,7 +369,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                   )}
                   {editingSubId !== subtask.id && (
                     <button type="button" onClick={() => { setEditingSubId(subtask.id); setEditingSubTitle(subtask.title); }}
-                      className="opacity-0 group-hover:opacity-100 text-[#94a3b8] hover:text-[#374151]">
+                      className="opacity-0 group-hover:opacity-100 text-[#9A9F94] hover:text-[#3A433C]">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
                   )}
@@ -388,7 +388,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                   className="flex-1 h-8"
                 />
                 <button type="button" onClick={handleAddExistingSubtask} disabled={addingSubtask}
-                  className="text-xs text-[#16a34a] flex items-center gap-1 hover:underline shrink-0">
+                  className="text-xs text-[#4F7A5F] flex items-center gap-1 hover:underline shrink-0">
                   <Plus className="h-3 w-3" /> הוסף
                 </button>
               </div>
@@ -396,21 +396,21 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
           )}
 
           {/* Recurring task */}
-          <div className="border border-[#e2e8f0] rounded-xl overflow-hidden">
+          <div className="border border-[#E6E1D6] rounded-xl overflow-hidden">
             <button
               type="button"
               onClick={() => { setShowRecurring(!showRecurring); setValue("is_recurring", !showRecurring); }}
-              className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#f8fafc] transition-colors"
+              className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#F5F5F0] transition-colors"
             >
-              <span className="flex items-center gap-2 text-sm font-medium text-[#374151]">
-                <RotateCcw className="h-4 w-4 text-[#16a34a]" /> משימה חוזרת
-                {showRecurring && <span className="text-xs bg-[#16a34a] text-white px-1.5 py-0.5 rounded-full">פעיל</span>}
+              <span className="flex items-center gap-2 text-sm font-medium text-[#3A433C]">
+                <RotateCcw className="h-4 w-4 text-[#4F7A5F]" /> משימה חוזרת
+                {showRecurring && <span className="text-xs bg-[#4F7A5F] text-white px-1.5 py-0.5 rounded-full">פעיל</span>}
               </span>
-              <ChevronDown className={`h-4 w-4 text-[#94a3b8] transition-transform ${showRecurring ? "rotate-180" : ""}`} />
+              <ChevronDown className={`h-4 w-4 text-[#9A9F94] transition-transform ${showRecurring ? "rotate-180" : ""}`} />
             </button>
 
             {showRecurring && (
-              <div className="px-4 pb-4 pt-2 space-y-3 border-t border-[#f1f5f9] bg-[#f8fafc]">
+              <div className="px-4 pb-4 pt-2 space-y-3 border-t border-[#EFECE4] bg-[#F5F5F0]">
                 {/* Frequency */}
                 <div className="space-y-1.5">
                   <Label>תדירות</Label>
@@ -432,7 +432,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                     <Label className="whitespace-nowrap">כל</Label>
                     <Input type="number" min={1} className="w-20"
                       {...register("recurrence_interval", { valueAsNumber: true })} />
-                    <span className="text-sm text-[#64748b]">
+                    <span className="text-sm text-[#6B7268]">
                       {watch("recurrence_type") === "daily" ? "ימים" : "ימים"}
                     </span>
                   </div>
@@ -452,7 +452,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                               active ? days.filter(d => d !== key) : [...days, key]
                             )}
                             className={`w-9 h-9 rounded-full text-sm font-medium border transition-colors ${
-                              active ? "bg-[#16a34a] text-white border-[#16a34a]" : "border-[#e2e8f0] text-[#374151] hover:border-[#16a34a]"
+                              active ? "bg-[#4F7A5F] text-white border-[#4F7A5F]" : "border-[#E6E1D6] text-[#3A433C] hover:border-[#4F7A5F]"
                             }`}
                           >{label}</button>
                         );
@@ -467,7 +467,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                     <Label className="whitespace-nowrap">ביום</Label>
                     <Input type="number" min={1} max={31} className="w-20"
                       {...register("recurrence_interval", { valueAsNumber: true })} />
-                    <span className="text-sm text-[#64748b]">לחודש</span>
+                    <span className="text-sm text-[#6B7268]">לחודש</span>
                   </div>
                 )}
 
@@ -504,7 +504,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
           {/* Notify client */}
           <label className="flex items-center gap-2 cursor-pointer">
             <input type="checkbox" {...register("notify_client_on_complete")} className="rounded" />
-            <span className="text-sm text-[#374151]">שלח מייל ללקוח בעת השלמת המשימה</span>
+            <span className="text-sm text-[#3A433C]">שלח מייל ללקוח בעת השלמת המשימה</span>
           </label>
 
           <div className="space-y-1.5">

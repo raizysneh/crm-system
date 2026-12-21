@@ -32,7 +32,6 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
       task_id: task.id,
       task_title: task.title,
       project_id: task.project_id,
-      project_name: task.project?.name,
     });
     toast.success(`טיימר הופעל: ${task.title}`);
   };
@@ -63,7 +62,7 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
 
   return (
     <div className={cn(
-      "group bg-white border border-[#e2e8f0] rounded-xl p-4 hover:shadow-md hover:-translate-y-px transition-all duration-150",
+      "group bg-white border border-[#E6E1D6] rounded-xl p-4 hover:shadow-md hover:-translate-y-px transition-all duration-150",
       priorityBorder,
       task.pending_deletion && "opacity-60 border-red-200 bg-red-50",
       overdue && "border-l-red-200"
@@ -75,8 +74,8 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
           className={cn(
             "mt-0.5 w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors",
             task.status === "completed"
-              ? "bg-[#16a34a] border-[#16a34a]"
-              : "border-[#cbd5e1] hover:border-[#16a34a]"
+              ? "bg-[#4F7A5F] border-[#4F7A5F]"
+              : "border-[#D6D3C8] hover:border-[#4F7A5F]"
           )}
         >
           {task.status === "completed" && <CheckCircle className="h-3.5 w-3.5 text-white fill-white" />}
@@ -87,8 +86,8 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
           <div className="flex items-start justify-between gap-2">
             <Link href={`/tasks/${task.id}`}>
               <h3 className={cn(
-                "font-medium text-sm hover:text-[#16a34a] transition-colors",
-                task.status === "completed" ? "text-[#94a3b8] line-through" : "text-[#0f172a]"
+                "font-medium text-sm hover:text-[#4F7A5F] transition-colors",
+                task.status === "completed" ? "text-[#9A9F94] line-through" : "text-[#24302A]"
               )}>
                 {task.title}
               </h3>
@@ -98,7 +97,7 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
               {onEdit && (
                 <button
                   onClick={() => onEdit(task)}
-                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-[#f0fdf4] text-[#16a34a]"
+                  className="opacity-0 group-hover:opacity-100 transition-opacity p-1.5 rounded-lg hover:bg-[#EEF3EF] text-[#4F7A5F]"
                   title="ערוך משימה"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -114,7 +113,7 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
               </span>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="p-1 rounded-md hover:bg-[#f1f5f9] text-[#64748b]">
+                  <button className="p-1 rounded-md hover:bg-[#EFECE4] text-[#6B7268]">
                     <MoreVertical className="h-4 w-4" />
                   </button>
                 </DropdownMenuTrigger>
@@ -148,9 +147,9 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
           </div>
 
           {/* Meta row */}
-          <div className="flex items-center gap-4 mt-1.5 text-xs text-[#64748b] flex-wrap">
+          <div className="flex items-center gap-4 mt-1.5 text-xs text-[#6B7268] flex-wrap">
             {task.customer && (
-              <span className="bg-[#f1f5f9] px-2 py-0.5 rounded-full">{task.customer.company_name}</span>
+              <span className="bg-[#EFECE4] px-2 py-0.5 rounded-full">{task.customer.company_name}</span>
             )}
             {task.project && <span>{task.project.name}</span>}
             {task.assigned_user && (
@@ -166,7 +165,7 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
               </span>
             )}
             {task.is_recurring && (
-              <span className="flex items-center gap-1 text-[#16a34a] font-medium">
+              <span className="flex items-center gap-1 text-[#4F7A5F] font-medium">
                 <RotateCcw className="h-3 w-3" /> חוזרת
               </span>
             )}
@@ -177,7 +176,7 @@ export default function TaskCard({ task, onStatusChange, onRefresh, onEdit }: Pr
             <div className="mt-2">
               <div className="flex items-center gap-2">
                 <Progress value={task.progress || 0} className="h-1.5 flex-1" />
-                <span className="text-xs text-[#64748b] shrink-0">
+                <span className="text-xs text-[#6B7268] shrink-0">
                   {task.completed_subtasks}/{task.subtasks_count}
                 </span>
               </div>

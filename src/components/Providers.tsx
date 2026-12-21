@@ -1,9 +1,10 @@
 "use client";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
+import { User } from "@/types";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -11,48 +12,62 @@ const queryClient = new QueryClient({
   },
 });
 
+async function fetchProfile(userId: string): Promise<User | null> {
+  const { data } = await supabase.from("users").select("*").eq("id", userId).single();
+  return (data as User | null) ?? null;
+}
+
 export default function Providers({ children }: { children: React.ReactNode }) {
   const { setUser, setLoading } = useAuthStore();
 
   useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (session?.user) {
-        const { data: profile } = await supabase
-          .from("users")
-          .select("*")
-          .eq("id", session.user.id)
-          .single();
-        setUser(profile);
-      } else {
-        setUser(null);
-      }
-      setLoading(false);
-    });
+    // Restore the cached profile first (synchronous for localStorage), so the
+    // INITIAL_SESSION check below can recognise the same user and skip the loader.
+    useAuthStore.persist.rehydrate();
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      // TOKEN_REFRESHED fires automatically in the background (periodic silent
-      // refresh, tab refocus) — the Supabase client already keeps itself current
-      // for that, we don't need to do anything. Setting a brand-new user object
-      // on every one of those was cascading into every page's `useEffect([user])`
-      // re-firing and re-fetching its data, which read as the whole app randomly
-      // "refreshing" every so often even mid-session.
+    // onAuthStateChange fires INITIAL_SESSION once on load, so no separate
+    // getSession() call is needed (it used to fetch the profile twice).
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      // Silent background refresh: the client keeps itself current, nothing to do.
       if (event === "TOKEN_REFRESHED") return;
 
-      if (session?.user) {
-        // AppLayout redirects to /login whenever (!isLoading && !user) — gate the
-        // spinner only for an actual sign-in, not every event this listener sees.
-        if (event === "SIGNED_IN") setLoading(true);
-        const { data: profile } = await supabase
-          .from("users")
-          .select("*")
-          .eq("id", session.user.id)
-          .single();
-        setUser(profile);
-        if (event === "SIGNED_IN") setLoading(false);
-      } else {
+      if (!session?.user) {
         setUser(null);
         setLoading(false);
+        return;
       }
+
+      const authId = session.user.id;
+      const current = useAuthStore.getState().user;
+      const sameUser = current?.id === authId;
+
+      // Supabase re-emits SIGNED_IN whenever the tab regains focus. For the user
+      // we already have, that must not blank the screen with the loader (this was
+      // the "it keeps loading" bug): show the app now and refresh quietly.
+      if (sameUser) {
+        setLoading(false);
+        if (event === "INITIAL_SESSION" || event === "USER_UPDATED") {
+          // Defer: Supabase must not be called inside this callback (deadlock).
+          setTimeout(async () => {
+            const profile = await fetchProfile(authId);
+            const latest = useAuthStore.getState().user;
+            // Only replace the object when something changed, so pages that
+            // depend on `user` don't re-fetch their data for nothing.
+            if (profile && latest?.id === authId && JSON.stringify(profile) !== JSON.stringify(latest)) {
+              setUser(profile);
+            }
+          }, 0);
+        }
+        return;
+      }
+
+      // A different (or first) user: keep the loader up until the profile arrives.
+      setLoading(true);
+      setTimeout(async () => {
+        const profile = await fetchProfile(authId);
+        setUser(profile);
+        setLoading(false);
+      }, 0);
     });
 
     return () => subscription.unsubscribe();

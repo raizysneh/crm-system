@@ -20,7 +20,7 @@ const DropdownMenuSubTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       "flex cursor-default select-none items-center rounded-md px-2 py-1.5 text-sm outline-none",
-      "focus:bg-[#f1f5f9] data-[state=open]:bg-[#f1f5f9]",
+      "focus:bg-[#EFECE4] data-[state=open]:bg-[#EFECE4]",
       inset && "pr-8",
       className
     )}
@@ -38,7 +38,7 @@ const DropdownMenuSubContent = React.forwardRef<
   <DropdownMenuPrimitive.SubContent
     ref={ref}
     className={cn(
-      "z-50 min-w-[8rem] overflow-hidden rounded-lg border border-[#e2e8f0] bg-white p-1 shadow-lg",
+      "z-50 min-w-[8rem] overflow-hidden rounded-lg border border-[#E6E1D6] bg-white p-1 shadow-lg",
       "data-[state=open]:animate-in data-[state=closed]:animate-out",
       className
     )}
@@ -55,7 +55,7 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "z-50 min-w-[8rem] overflow-hidden rounded-lg border border-[#e2e8f0] bg-white p-1 shadow-lg",
+        "z-50 min-w-[8rem] overflow-hidden rounded-lg border border-[#E6E1D6] bg-white p-1 shadow-lg",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -75,7 +75,7 @@ const DropdownMenuItem = React.forwardRef<
     ref={ref}
     className={cn(
       "relative flex cursor-pointer select-none items-center gap-2 rounded-md px-2 py-1.5 text-sm outline-none transition-colors",
-      "focus:bg-[#f1f5f9] focus:text-[#0f172a]",
+      "focus:bg-[#EFECE4] focus:text-[#24302A]",
       "data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       destructive && "text-red-600 focus:bg-red-50 focus:text-red-600",
       inset && "pr-8",
@@ -92,7 +92,7 @@ const DropdownMenuLabel = React.forwardRef<
 >(({ className, inset, ...props }, ref) => (
   <DropdownMenuPrimitive.Label
     ref={ref}
-    className={cn("px-2 py-1.5 text-xs font-semibold text-[#64748b]", inset && "pr-8", className)}
+    className={cn("px-2 py-1.5 text-xs font-semibold text-[#6B7268]", inset && "pr-8", className)}
     {...props}
   />
 ));
@@ -103,7 +103,7 @@ const DropdownMenuSeparator = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DropdownMenuPrimitive.Separator
     ref={ref}
-    className={cn("-mx-1 my-1 h-px bg-[#e2e8f0]", className)}
+    className={cn("-mx-1 my-1 h-px bg-[#E6E1D6]", className)}
     {...props}
   />
 ));

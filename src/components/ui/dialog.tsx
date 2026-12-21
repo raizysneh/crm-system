@@ -37,7 +37,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       className={cn(
         "fixed left-[50%] top-[50%] z-50 w-full max-w-lg translate-x-[-50%] translate-y-[-50%]",
-        "rounded-xl border border-[#e2e8f0] bg-white shadow-xl",
+        "rounded-xl border border-[#E6E1D6] bg-white shadow-xl",
         "data-[state=open]:animate-in data-[state=closed]:animate-out",
         "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
         "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
@@ -49,7 +49,7 @@ const DialogContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute left-4 top-4 rounded-md p-1 text-[#64748b] hover:text-[#0f172a] hover:bg-[#f1f5f9] transition-colors">
+      <DialogPrimitive.Close className="absolute left-4 top-4 rounded-md p-1 text-[#6B7268] hover:text-[#24302A] hover:bg-[#EFECE4] transition-colors">
         <X className="h-4 w-4" />
         <span className="sr-only">סגור</span>
       </DialogPrimitive.Close>
@@ -64,7 +64,7 @@ const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
 DialogHeader.displayName = "DialogHeader";
 
 const DialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex items-center justify-end gap-2 p-6 pt-4 border-t border-[#e2e8f0]", className)} {...props} />
+  <div className={cn("flex items-center justify-end gap-2 p-6 pt-4 border-t border-[#E6E1D6]", className)} {...props} />
 );
 DialogFooter.displayName = "DialogFooter";
 
@@ -74,7 +74,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold text-[#0f172a]", className)}
+    className={cn("text-lg font-semibold text-[#24302A]", className)}
     {...props}
   />
 ));
@@ -86,7 +86,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-[#64748b]", className)}
+    className={cn("text-sm text-[#6B7268]", className)}
     {...props}
   />
 ));

@@ -130,11 +130,11 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
     <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl shadow-xl w-full max-w-lg max-h-[90vh] flex flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-[#f1f5f9]">
-          <h2 className="font-bold text-[#0f172a] text-lg">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-[#EFECE4]">
+          <h2 className="font-bold text-[#24302A] text-lg">
             {meeting ? "עריכת פגישה" : "פגישה חדשה"}
           </h2>
-          <button onClick={onClose} className="text-[#94a3b8] hover:text-[#374151]">
+          <button onClick={onClose} className="text-[#9A9F94] hover:text-[#3A433C]">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -169,7 +169,7 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
             <select
               value={customerId}
               onChange={e => setCustomerId(e.target.value)}
-              className="w-full rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm focus:outline-none focus:border-[#16a34a] bg-white"
+              className="w-full rounded-lg border border-[#E6E1D6] px-3 py-2 text-sm focus:outline-none focus:border-[#4F7A5F] bg-white"
               dir="rtl"
             >
               <option value="">ללא לקוח</option>
@@ -194,36 +194,36 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
             <Label className="flex items-center gap-1">
               <Users className="h-3.5 w-3.5" /> משתתפים
               {participantIds.length > 0 && (
-                <span className="text-xs bg-[#16a34a] text-white px-1.5 py-0.5 rounded-full">{participantIds.length}</span>
+                <span className="text-xs bg-[#4F7A5F] text-white px-1.5 py-0.5 rounded-full">{participantIds.length}</span>
               )}
             </Label>
-            <div className="border border-[#e2e8f0] rounded-lg max-h-32 overflow-y-auto divide-y divide-[#f8fafc]">
+            <div className="border border-[#E6E1D6] rounded-lg max-h-32 overflow-y-auto divide-y divide-[#F5F5F0]">
               {employees.map(emp => (
-                <label key={emp.id} className="flex items-center gap-2.5 px-3 py-2 hover:bg-[#f8fafc] cursor-pointer">
+                <label key={emp.id} className="flex items-center gap-2.5 px-3 py-2 hover:bg-[#F5F5F0] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={participantIds.includes(emp.id)}
                     onChange={() => toggleParticipant(emp.id)}
-                    className="w-4 h-4 accent-[#16a34a]"
+                    className="w-4 h-4 accent-[#4F7A5F]"
                   />
-                  <span className="text-sm text-[#0f172a]">{emp.full_name}</span>
+                  <span className="text-sm text-[#24302A]">{emp.full_name}</span>
                 </label>
               ))}
             </div>
           </div>
 
           {/* Email notifications */}
-          <div className="space-y-2 bg-[#f8fafc] rounded-xl p-3 border border-[#e2e8f0]">
-            <p className="text-xs font-semibold text-[#64748b] mb-1">📧 שליחת מייל זימון</p>
+          <div className="space-y-2 bg-[#F5F5F0] rounded-xl p-3 border border-[#E6E1D6]">
+            <p className="text-xs font-semibold text-[#6B7268] mb-1">📧 שליחת מייל זימון</p>
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input type="checkbox" checked={sendToParticipants} onChange={e => setSendToParticipants(e.target.checked)}
-                className="w-4 h-4 accent-[#16a34a]" />
-              <span className="text-sm text-[#0f172a]">שלח מייל למשתתפים שנבחרו</span>
+                className="w-4 h-4 accent-[#4F7A5F]" />
+              <span className="text-sm text-[#24302A]">שלח מייל למשתתפים שנבחרו</span>
             </label>
             <label className={cn("flex items-center gap-2.5 cursor-pointer", !customerId && "opacity-40")}>
               <input type="checkbox" checked={sendToClient} onChange={e => setSendToClient(e.target.checked)}
-                disabled={!customerId} className="w-4 h-4 accent-[#16a34a]" />
-              <span className="text-sm text-[#0f172a]">
+                disabled={!customerId} className="w-4 h-4 accent-[#4F7A5F]" />
+              <span className="text-sm text-[#24302A]">
                 שלח מייל ללקוח
                 {customerId && clients.find(c=>c.id===customerId)?.email
                   ? ` (${clients.find(c=>c.id===customerId)?.email})`
@@ -233,26 +233,26 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
           </div>
 
           {/* Recurrence */}
-          <div className="space-y-2 bg-[#f8fafc] rounded-xl p-3 border border-[#e2e8f0]">
+          <div className="space-y-2 bg-[#F5F5F0] rounded-xl p-3 border border-[#E6E1D6]">
             <label className="flex items-center gap-2.5 cursor-pointer">
               <input type="checkbox" checked={isRecurring} onChange={e => setIsRecurring(e.target.checked)}
-                className="w-4 h-4 accent-[#16a34a]" />
-              <span className="text-sm font-medium text-[#0f172a] flex items-center gap-1.5">
-                <RotateCcw className="h-4 w-4 text-[#16a34a]" /> אירוע חוזר
+                className="w-4 h-4 accent-[#4F7A5F]" />
+              <span className="text-sm font-medium text-[#24302A] flex items-center gap-1.5">
+                <RotateCcw className="h-4 w-4 text-[#4F7A5F]" /> אירוע חוזר
               </span>
             </label>
             {isRecurring && (
               <div className="space-y-3 pt-1">
                 {/* Type + Interval */}
                 <div className="flex items-center gap-2">
-                  <span className="text-sm text-[#64748b] shrink-0">חוזר כל</span>
+                  <span className="text-sm text-[#6B7268] shrink-0">חוזר כל</span>
                   <input
                     type="number" min={1} max={99} value={recurrenceInterval}
                     onChange={e => setRecurrenceInterval(Math.max(1, parseInt(e.target.value) || 1))}
-                    className="w-16 h-8 border border-[#e2e8f0] rounded-lg px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#16a34a] bg-white"
+                    className="w-16 h-8 border border-[#E6E1D6] rounded-lg px-2 text-sm text-center focus:outline-none focus:ring-2 focus:ring-[#4F7A5F] bg-white"
                   />
                   <select value={recurrenceType} onChange={e => setRecurrenceType(e.target.value)}
-                    className="flex-1 h-8 border border-[#e2e8f0] rounded-lg px-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]">
+                    className="flex-1 h-8 border border-[#E6E1D6] rounded-lg px-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]">
                     <option value="daily">ימים</option>
                     <option value="weekly">שבועות</option>
                     <option value="monthly">חודשים</option>
@@ -274,8 +274,8 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
                         className={cn(
                           "w-9 h-9 rounded-full text-xs font-semibold border transition-colors",
                           recurrenceDays.includes(val)
-                            ? "bg-[#16a34a] text-white border-[#16a34a]"
-                            : "bg-white text-[#374151] border-[#e2e8f0] hover:border-[#16a34a]"
+                            ? "bg-[#4F7A5F] text-white border-[#4F7A5F]"
+                            : "bg-white text-[#3A433C] border-[#E6E1D6] hover:border-[#4F7A5F]"
                         )}
                       >{label}</button>
                     ))}
@@ -284,28 +284,28 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
 
                 {/* End condition */}
                 <div className="space-y-2">
-                  <p className="text-xs font-medium text-[#64748b]">תנאי סיום</p>
+                  <p className="text-xs font-medium text-[#6B7268]">תנאי סיום</p>
                   <div className="flex gap-3">
                     {[["never","ללא הגבלה"],["date","תאריך"],["count","מספר פעמים"]].map(([val, label]) => (
                       <label key={val} className="flex items-center gap-1.5 cursor-pointer">
                         <input type="radio" name="recEnd" value={val}
                           checked={recurrenceEndType === val}
                           onChange={() => setRecurrenceEndType(val)}
-                          className="accent-[#16a34a]" />
-                        <span className="text-sm text-[#374151]">{label}</span>
+                          className="accent-[#4F7A5F]" />
+                        <span className="text-sm text-[#3A433C]">{label}</span>
                       </label>
                     ))}
                   </div>
                   {recurrenceEndType === "date" && (
                     <input type="date" value={recurrenceEndDate} onChange={e => setRecurrenceEndDate(e.target.value)}
-                      className="w-full h-9 border border-[#e2e8f0] rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]" />
+                      className="w-full h-9 border border-[#E6E1D6] rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
                   )}
                   {recurrenceEndType === "count" && (
                     <div className="flex items-center gap-2">
                       <input type="number" min={1} max={999} value={recurrenceEndCount}
                         onChange={e => setRecurrenceEndCount(Math.max(1, parseInt(e.target.value) || 1))}
-                        className="w-20 h-9 border border-[#e2e8f0] rounded-lg px-3 text-sm text-center bg-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]" />
-                      <span className="text-sm text-[#64748b]">פעמים</span>
+                        className="w-20 h-9 border border-[#E6E1D6] rounded-lg px-3 text-sm text-center bg-white focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
+                      <span className="text-sm text-[#6B7268]">פעמים</span>
                     </div>
                   )}
                 </div>
@@ -321,14 +321,14 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
               onChange={e => setNotes(e.target.value)}
               rows={3}
               placeholder="הערות נוספות..."
-              className="w-full rounded-lg border border-[#e2e8f0] px-3 py-2 text-sm focus:outline-none focus:border-[#16a34a] resize-none"
+              className="w-full rounded-lg border border-[#E6E1D6] px-3 py-2 text-sm focus:outline-none focus:border-[#4F7A5F] resize-none"
               dir="rtl"
             />
           </div>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-4 border-t border-[#f1f5f9] flex gap-3">
+        <div className="px-6 py-4 border-t border-[#EFECE4] flex gap-3">
           <Button onClick={handleSave} loading={saving} className="flex-1">
             {meeting ? "שמור שינויים" : "צור פגישה"}
           </Button>

@@ -198,17 +198,17 @@ export default function FloatingTimer() {
       pip.document.documentElement.dir = "rtl";
       pip.document.head.innerHTML = `<style>
         *{box-sizing:border-box;margin:0;padding:0}
-        body{background:#0f172a;font-family:sans-serif;padding:12px;color:white;overflow:hidden}
-        .row{padding:8px 0;border-bottom:1px solid #1e293b}
+        body{background:#24302A;font-family:sans-serif;padding:12px;color:white;overflow:hidden}
+        .row{padding:8px 0;border-bottom:1px solid #34473B}
         .row:last-child{border:0}
-        .name{font-size:12px;color:#94a3b8;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .name{font-size:12px;color:#9A9F94;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
         .time{font-size:30px;font-weight:700;font-family:monospace;letter-spacing:1px}
         .green{color:#22c55e} .yellow{color:#eab308}
-        .total{font-size:11px;color:#64748b;padding-top:6px;text-align:center}
+        .total{font-size:11px;color:#6B7268;padding-top:6px;text-align:center}
       </style>`;
       const render = () => {
         const store = useTimerStore.getState();
-        if (!store.timers.length) { pip.document.body.innerHTML = '<div style="color:#64748b;text-align:center;padding:20px 0">אין טיימרים פעילים</div>'; return; }
+        if (!store.timers.length) { pip.document.body.innerHTML = '<div style="color:#6B7268;text-align:center;padding:20px 0">אין טיימרים פעילים</div>'; return; }
         pip.document.body.innerHTML = store.timers.map(t => {
           const s = getTimerDisplaySeconds(t);
           const hh = Math.floor(s/3600), mm = Math.floor((s%3600)/60), ss = s%60;
@@ -228,7 +228,7 @@ export default function FloatingTimer() {
       <div className="fixed z-[9999]" style={{ left: pos.x, top: pos.y }} dir="rtl">
         <button
           onClick={() => setShowAdd(true)}
-          className="flex items-center gap-2 bg-[#16a34a] hover:bg-[#15803d] text-white px-5 py-2.5 rounded-2xl shadow-lg font-semibold text-sm transition-all hover:shadow-xl active:scale-95"
+          className="flex items-center gap-2 bg-[#4F7A5F] hover:bg-[#3E6350] text-white px-5 py-2.5 rounded-2xl shadow-lg font-semibold text-sm transition-all hover:shadow-xl active:scale-95"
         >
           <Timer className="h-4 w-4" /> הפעל טיימר
         </button>
@@ -246,7 +246,7 @@ export default function FloatingTimer() {
           title="הצג טיימרים"
           className={cn(
             "relative w-16 h-16 rounded-full shadow-2xl flex flex-col items-center justify-center transition-all active:scale-95 border-4",
-            hasRunning ? "bg-[#16a34a] border-[#15803d] text-white" : "bg-yellow-400 border-yellow-500 text-[#0f172a]"
+            hasRunning ? "bg-[#4F7A5F] border-[#3E6350] text-white" : "bg-yellow-400 border-yellow-500 text-[#24302A]"
           )}
         >
           <Timer className="h-4 w-4 mb-0.5" />
@@ -266,14 +266,14 @@ export default function FloatingTimer() {
             <button
               onClick={e => { e.stopPropagation(); only.is_paused ? resumeTimer(only.id) : pauseTimer(only.id); }}
               title={only.is_paused ? "המשך" : "השהה"}
-              className="w-8 h-8 rounded-full bg-white shadow-lg border border-[#e2e8f0] flex items-center justify-center text-[#64748b] hover:bg-[#f8fafc] transition-colors"
+              className="w-8 h-8 rounded-full bg-white shadow-lg border border-[#E6E1D6] flex items-center justify-center text-[#6B7268] hover:bg-[#F5F5F0] transition-colors"
             >
               {only.is_paused ? <Play className="h-3.5 w-3.5 fill-current" /> : <Pause className="h-3.5 w-3.5 fill-current" />}
             </button>
             <button
               onClick={e => { e.stopPropagation(); handleStop(only); }}
               title="עצור ושמור"
-              className="w-8 h-8 rounded-full bg-white shadow-lg border border-[#e2e8f0] flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors"
+              className="w-8 h-8 rounded-full bg-white shadow-lg border border-[#E6E1D6] flex items-center justify-center text-red-500 hover:bg-red-50 transition-colors"
             >
               <Square className="h-3 w-3 fill-current" />
             </button>
@@ -288,15 +288,15 @@ export default function FloatingTimer() {
     <>
       {timers.length > 0 && (
         <div className="fixed z-[9999] w-[290px]" style={{ left: pos.x, top: pos.y }} dir="rtl">
-          <div className="rounded-2xl shadow-2xl overflow-hidden border border-[#16a34a]/40">
+          <div className="rounded-2xl shadow-2xl overflow-hidden border border-[#4F7A5F]/40">
 
             {/* Draggable header */}
             <div
               onMouseDown={onMouseDown}
-              className="flex items-center justify-between px-3.5 py-2.5 bg-[#16a34a] cursor-grab active:cursor-grabbing select-none"
+              className="flex items-center justify-between px-3.5 py-2.5 bg-[#4F7A5F] cursor-grab active:cursor-grabbing select-none"
             >
               <div className="flex items-center gap-2">
-                <div className={cn("w-2 h-2 rounded-full shrink-0", hasRunning ? "bg-[#16a34a] timer-pulse" : "bg-yellow-400")} />
+                <div className={cn("w-2 h-2 rounded-full shrink-0", hasRunning ? "bg-[#4F7A5F] timer-pulse" : "bg-yellow-400")} />
                 <span className="text-white text-sm font-bold">טיימרים פעילים ({timers.length})</span>
               </div>
               <div className="flex items-center gap-0.5">
@@ -320,7 +320,7 @@ export default function FloatingTimer() {
             </div>
 
             {/* Timer rows */}
-            <div className="bg-white divide-y divide-[#f1f5f9] max-h-[320px] overflow-y-auto">
+            <div className="bg-white divide-y divide-[#EFECE4] max-h-[320px] overflow-y-auto">
               {timers.map(timer => (
                 <div key={timer.id} className="px-4 py-3">
                   <div className="flex items-start gap-2">
@@ -333,35 +333,35 @@ export default function FloatingTimer() {
                         onClick={() => timer.is_paused ? resumeTimer(timer.id) : pauseTimer(timer.id)}
                         title={timer.is_paused ? "המשך" : "השהה"}
                         className={cn("w-7 h-7 flex items-center justify-center rounded-full transition-colors",
-                          timer.is_paused ? "bg-green-50 hover:bg-green-100 text-[#16a34a]" : "bg-[#f1f5f9] hover:bg-[#e2e8f0] text-[#64748b]"
+                          timer.is_paused ? "bg-green-50 hover:bg-green-100 text-[#4F7A5F]" : "bg-[#EFECE4] hover:bg-[#E6E1D6] text-[#6B7268]"
                         )}>
                         {timer.is_paused ? <Play className="h-3 w-3 fill-current" /> : <Pause className="h-3 w-3 fill-current" />}
                       </button>
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#0f172a] truncate leading-tight">
+                      <p className="text-sm font-semibold text-[#24302A] truncate leading-tight">
                         {timer.customer_name || "ללא לקוח"}
                       </p>
                       {timer.task_title && (
-                        <p className="text-xs text-[#64748b] truncate mt-0.5">{timer.task_title}</p>
+                        <p className="text-xs text-[#6B7268] truncate mt-0.5">{timer.task_title}</p>
                       )}
                       <span className={cn("font-mono text-xl font-bold tabular-nums mt-1 block",
-                        timer.is_paused ? "text-yellow-500" : "text-[#16a34a]")}>
+                        timer.is_paused ? "text-yellow-500" : "text-[#4F7A5F]")}>
                         {formatDurationSeconds(getTimerDisplaySeconds(timer))}
                       </span>
                     </div>
                     <div className={cn("w-2.5 h-2.5 rounded-full mt-1 shrink-0",
-                      timer.is_paused ? "bg-yellow-400" : "bg-[#16a34a] timer-pulse")} />
+                      timer.is_paused ? "bg-yellow-400" : "bg-[#4F7A5F] timer-pulse")} />
                   </div>
                 </div>
               ))}
             </div>
 
             {/* Footer */}
-            <div className="bg-[#f8fafc] border-t border-[#f1f5f9] px-3 py-2.5">
+            <div className="bg-[#F5F5F0] border-t border-[#EFECE4] px-3 py-2.5">
               <button
                 onClick={() => { setAddCustomer(""); setAddTask(""); setShowAdd(true); }}
-                className="w-full flex items-center justify-center gap-2 text-sm font-medium text-[#16a34a] hover:bg-green-50 rounded-xl py-1.5 transition-colors"
+                className="w-full flex items-center justify-center gap-2 text-sm font-medium text-[#4F7A5F] hover:bg-green-50 rounded-xl py-1.5 transition-colors"
               >
                 <Plus className="h-4 w-4" /> הוסיפי לקוח נוסף
               </button>
@@ -390,52 +390,52 @@ export default function FloatingTimer() {
         <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4" dir="rtl">
           <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" />
           <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-[#f1f5f9]">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFECE4]">
               <div>
-                <h2 className="font-bold text-[#0f172a] text-lg">שמירת טיימר</h2>
-                <p className="text-sm text-[#64748b]">זמן: <span className="font-mono font-semibold text-[#16a34a]">{formatDurationSeconds(stopState.snapshot.elapsed_seconds)}</span></p>
+                <h2 className="font-bold text-[#24302A] text-lg">שמירת טיימר</h2>
+                <p className="text-sm text-[#6B7268]">זמן: <span className="font-mono font-semibold text-[#4F7A5F]">{formatDurationSeconds(stopState.snapshot.elapsed_seconds)}</span></p>
               </div>
-              <button onClick={() => setStopState(null)} className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#94a3b8]">
+              <button onClick={() => setStopState(null)} className="p-1.5 rounded-lg hover:bg-[#EFECE4] text-[#9A9F94]">
                 <X className="h-5 w-5" />
               </button>
             </div>
             <div className="px-5 py-4 space-y-3">
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#374151]">לקוח (אופציונלי)</label>
+                <label className="text-sm font-medium text-[#3A433C]">לקוח (אופציונלי)</label>
                 <select value={stopState.customer}
                   onChange={e => setStopState(s => s && { ...s, customer: e.target.value, task: "" })}
-                  className="w-full h-10 border border-[#e2e8f0] rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]">
+                  className="w-full h-10 border border-[#E6E1D6] rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]">
                   <option value="">-- ללא לקוח --</option>
                   {allCustomers.map(c => <option key={c.id} value={c.id}>{c.company_name}</option>)}
                 </select>
               </div>
               {stopState.customer && (
                 <div className="space-y-1.5">
-                  <label className="text-sm font-medium text-[#374151]">משימה (אופציונלי)</label>
+                  <label className="text-sm font-medium text-[#3A433C]">משימה (אופציונלי)</label>
                   <select value={stopState.task}
                     onChange={e => setStopState(s => s && { ...s, task: e.target.value })}
-                    className="w-full h-10 border border-[#e2e8f0] rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#16a34a]">
+                    className="w-full h-10 border border-[#E6E1D6] rounded-lg px-3 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]">
                     <option value="">-- ללא משימה --</option>
                     {stopTasks.map(t => <option key={t.id} value={t.id}>{t.title}</option>)}
                   </select>
                 </div>
               )}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#374151]">הערות</label>
+                <label className="text-sm font-medium text-[#3A433C]">הערות</label>
                 <textarea value={stopState.notes}
                   onChange={e => setStopState(s => s && { ...s, notes: e.target.value })}
                   placeholder="מה עשית?" rows={2}
-                  className="w-full border border-[#e2e8f0] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#16a34a] resize-none" />
+                  className="w-full border border-[#E6E1D6] rounded-lg px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#4F7A5F] resize-none" />
               </div>
             </div>
-            <div className="flex gap-2 px-5 py-4 border-t border-[#f1f5f9] bg-[#f8fafc]">
+            <div className="flex gap-2 px-5 py-4 border-t border-[#EFECE4] bg-[#F5F5F0]">
               <button onClick={() => setStopState(null)}
-                className="flex-1 h-10 rounded-xl border border-[#e2e8f0] text-sm font-medium text-red-500 hover:bg-red-50">
+                className="flex-1 h-10 rounded-xl border border-[#E6E1D6] text-sm font-medium text-red-500 hover:bg-red-50">
                 בטל ללא שמירה
               </button>
               <button onClick={handleSaveStop} disabled={saving}
                 className={cn("flex-1 h-10 rounded-xl text-sm font-bold text-white",
-                  saving ? "bg-[#94a3b8]" : "bg-[#16a34a] hover:bg-[#15803d] active:scale-95")}>
+                  saving ? "bg-[#9A9F94]" : "bg-[#4F7A5F] hover:bg-[#3E6350] active:scale-95")}>
                 {saving ? "שומר..." : "שמור"}
               </button>
             </div>
@@ -469,38 +469,38 @@ function AddPanel({ customers, tasks, selectedCustomer, selectedTask, onSelectCu
       <div className="absolute inset-0 bg-black/30 backdrop-blur-sm" onClick={onClose} />
       <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-[#f1f5f9]">
-          <h2 className="font-bold text-[#0f172a] text-lg">הפעל טיימר</h2>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#94a3b8]"><X className="h-5 w-5" /></button>
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#EFECE4]">
+          <h2 className="font-bold text-[#24302A] text-lg">הפעל טיימר</h2>
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-[#EFECE4] text-[#9A9F94]"><X className="h-5 w-5" /></button>
         </div>
 
         <div className="px-4 py-3 space-y-3">
           {/* Search */}
           <div className="relative">
-            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94a3b8]" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[#9A9F94]" />
             <input
               autoFocus
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder="חיפוש לקוח..."
-              className="w-full h-9 border border-[#e2e8f0] rounded-lg pr-9 pl-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#16a34a]"
+              className="w-full h-9 border border-[#E6E1D6] rounded-lg pr-9 pl-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]"
             />
           </div>
 
           {/* Customer list — always visible */}
-          <div className="border border-[#e2e8f0] rounded-xl overflow-hidden max-h-[180px] overflow-y-auto">
+          <div className="border border-[#E6E1D6] rounded-xl overflow-hidden max-h-[180px] overflow-y-auto">
             {filtered.length === 0 ? (
-              <p className="text-sm text-[#94a3b8] text-center py-6">אין לקוחות זמינים</p>
+              <p className="text-sm text-[#9A9F94] text-center py-6">אין לקוחות זמינים</p>
             ) : (
               filtered.map(c => (
                 <button
                   key={c.id}
                   onClick={() => onSelectCustomer(selectedCustomer === c.id ? "" : c.id)}
                   className={cn(
-                    "w-full text-right px-4 py-2.5 text-sm border-b border-[#f8fafc] last:border-0 transition-colors",
+                    "w-full text-right px-4 py-2.5 text-sm border-b border-[#F5F5F0] last:border-0 transition-colors",
                     selectedCustomer === c.id
-                      ? "bg-[#16a34a] text-white font-semibold"
-                      : "text-[#374151] hover:bg-[#f8fafc]"
+                      ? "bg-[#4F7A5F] text-white font-semibold"
+                      : "text-[#3A433C] hover:bg-[#F5F5F0]"
                   )}
                 >
                   {c.company_name}
@@ -511,19 +511,19 @@ function AddPanel({ customers, tasks, selectedCustomer, selectedTask, onSelectCu
 
           {/* Task list — shown when customer selected */}
           {selectedCustomer && tasks.length > 0 && (
-            <div className="border border-[#e2e8f0] rounded-xl overflow-hidden max-h-[140px] overflow-y-auto">
-              <div className="bg-[#f8fafc] px-4 py-1.5 border-b border-[#f1f5f9]">
-                <p className="text-xs font-semibold text-[#64748b]">משימה (אופציונלי)</p>
+            <div className="border border-[#E6E1D6] rounded-xl overflow-hidden max-h-[140px] overflow-y-auto">
+              <div className="bg-[#F5F5F0] px-4 py-1.5 border-b border-[#EFECE4]">
+                <p className="text-xs font-semibold text-[#6B7268]">משימה (אופציונלי)</p>
               </div>
               {tasks.map(t => (
                 <button
                   key={t.id}
                   onClick={() => onSelectTask(selectedTask === t.id ? "" : t.id)}
                   className={cn(
-                    "w-full text-right px-4 py-2 text-sm border-b border-[#f8fafc] last:border-0 transition-colors",
+                    "w-full text-right px-4 py-2 text-sm border-b border-[#F5F5F0] last:border-0 transition-colors",
                     selectedTask === t.id
-                      ? "bg-[#dcfce7] text-[#16a34a] font-medium"
-                      : "text-[#374151] hover:bg-[#f8fafc]"
+                      ? "bg-[#DDE8E0] text-[#4F7A5F] font-medium"
+                      : "text-[#3A433C] hover:bg-[#F5F5F0]"
                   )}
                 >
                   {t.title}
@@ -533,13 +533,13 @@ function AddPanel({ customers, tasks, selectedCustomer, selectedTask, onSelectCu
           )}
         </div>
 
-        <div className="flex gap-2 px-4 py-3 border-t border-[#f1f5f9] bg-[#f8fafc]">
+        <div className="flex gap-2 px-4 py-3 border-t border-[#EFECE4] bg-[#F5F5F0]">
           <button onClick={onSkip}
-            className="h-10 px-4 rounded-xl border border-[#e2e8f0] text-sm font-medium text-[#64748b] hover:bg-[#f1f5f9] whitespace-nowrap">
+            className="h-10 px-4 rounded-xl border border-[#E6E1D6] text-sm font-medium text-[#6B7268] hover:bg-[#EFECE4] whitespace-nowrap">
             ללא לקוח
           </button>
           <button onClick={onStart}
-            className="flex-1 h-10 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white text-sm font-bold active:scale-95 flex items-center justify-center gap-1.5">
+            className="flex-1 h-10 rounded-xl bg-[#4F7A5F] hover:bg-[#3E6350] text-white text-sm font-bold active:scale-95 flex items-center justify-center gap-1.5">
             <Play className="h-4 w-4 fill-current" /> הפעל
           </button>
         </div>

@@ -132,14 +132,14 @@ export async function PATCH(req: NextRequest) {
             to: emails,
             subject: `בקשת מחיקת משימה: ${task.title}`,
             html: `
-              <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#f8fafc;border-radius:12px;">
-                <h2 style="color:#0f172a;margin-bottom:8px;">בקשת מחיקת משימה</h2>
-                <p style="color:#374151;">התקבלה בקשה למחוק את המשימה:</p>
-                <p style="font-weight:600;color:#0f172a;background:white;border:1px solid #e2e8f0;border-radius:8px;padding:12px 16px;">${task.title}</p>
+              <div dir="rtl" style="font-family:Arial,sans-serif;max-width:600px;margin:auto;padding:24px;background:#F5F5F0;border-radius:12px;">
+                <h2 style="color:#24302A;margin-bottom:8px;">בקשת מחיקת משימה</h2>
+                <p style="color:#3A433C;">התקבלה בקשה למחוק את המשימה:</p>
+                <p style="font-weight:600;color:#24302A;background:white;border:1px solid #E6E1D6;border-radius:8px;padding:12px 16px;">${task.title}</p>
                 <div style="margin:24px 0;text-align:center;">
-                  <a href="${link}" style="background:#16a34a;color:white;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;">לצפייה ואישור/דחייה</a>
+                  <a href="${link}" style="background:#4F7A5F;color:white;padding:12px 32px;border-radius:8px;text-decoration:none;font-weight:600;">לצפייה ואישור/דחייה</a>
                 </div>
-                <p style="color:#94a3b8;font-size:12px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
+                <p style="color:#9A9F94;font-size:12px;text-align:center;">מייל זה נשלח ממערכת CRM</p>
               </div>`,
           }).catch(err => console.warn("[tasks] deletion-request email failed:", err));
         }
