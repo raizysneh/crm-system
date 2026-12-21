@@ -32,6 +32,53 @@ export function israelDateString(d: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d);
 }
 
+// ── Israel calendar (independent of the computer's own time zone) ──────────
+
+const IL_TZ = "Asia/Jerusalem";
+
+/** Israel's UTC offset in minutes at instant `t` (120 in winter, 180 in summer). */
+function israelOffsetMinutes(t: number): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: IL_TZ, hourCycle: "h23",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+  }).formatToParts(new Date(t));
+  const n = (type: string) => Number(parts.find(p => p.type === type)?.value);
+  const asUTC = Date.UTC(n("year"), n("month") - 1, n("day"), n("hour"), n("minute"), n("second"));
+  return Math.round((asUTC - Math.floor(t / 1000) * 1000) / 60000);
+}
+
+/** The UTC instant of Israel local wall-clock time on `date` (YYYY-MM-DD). */
+function israelWallTimeToISO(date: string, h: number, m: number, s: number, ms: number): string {
+  const [y, mo, d] = date.split("-").map(Number);
+  const wall = Date.UTC(y, mo - 1, d, h, m, s, ms);
+  // Two passes so the offset is the one in force at that moment (DST changes).
+  const first = wall - israelOffsetMinutes(wall) * 60000;
+  return new Date(wall - israelOffsetMinutes(first) * 60000).toISOString();
+}
+
+/** Start / end of an Israel calendar day as UTC instants, for timestamp queries. */
+export function israelDayStartISO(date: string): string {
+  return israelWallTimeToISO(date, 0, 0, 0, 0);
+}
+export function israelDayEndISO(date: string): string {
+  return israelWallTimeToISO(date, 23, 59, 59, 999);
+}
+
+/** Shift an Israel calendar date (YYYY-MM-DD) by whole days. */
+export function addDaysToDate(date: string, days: number): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + days));
+  return t.toISOString().slice(0, 10); // pure date arithmetic in UTC: no zone shift
+}
+
+/** First and last day of the Israel month that is `offset` months from now. */
+export function israelMonthRange(offset = 0, now: Date = new Date()): { from: string; to: string } {
+  const [y, m] = israelDateString(now).split("-").map(Number);
+  const first = new Date(Date.UTC(y, m - 1 + offset, 1));
+  const last = new Date(Date.UTC(y, m + offset, 0));
+  return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
+}
+
 export function formatDate(date: string | Date, fmt = "dd/MM/yyyy") {
   return format(new Date(date), fmt);
 }

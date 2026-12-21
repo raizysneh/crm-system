@@ -12,7 +12,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTimerStore } from "@/store/timerStore";
 import { useReportsFilterStore } from "@/store/reportsFilterStore";
 import { toast } from "sonner";
-import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn, localDateString, localDayStartISO, localDayEndISO } from "@/lib/utils";
+import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn, israelDateString, israelDayStartISO, israelDayEndISO, israelMonthRange, addDaysToDate } from "@/lib/utils";
 import * as XLSX from "xlsx";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -52,12 +52,14 @@ function isoToLocalTime(iso: string) {
   return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
 }
 function toLocalDate(iso: string) {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  // The Israel calendar day an entry belongs to (used to group the report by day).
+  return israelDateString(new Date(iso));
 }
 function dayLabel(dateStr: string) {
-  const d = new Date(dateStr);
-  return `${DAYS_HE[d.getDay()]}, ${d.getDate()} ${MONTHS_HE[d.getMonth()]}`;
+  // dateStr is a calendar date (YYYY-MM-DD): read it as-is, with no time-zone shift.
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return `${DAYS_HE[dt.getUTCDay()]}, ${dt.getUTCDate()} ${MONTHS_HE[dt.getUTCMonth()]}`;
 }
 function applyTimeToISO(baseISO: string, timeStr: string) {
   const base = new Date(baseISO);
@@ -269,22 +271,19 @@ export default function ReportsPage() {
   useEffect(()=>{ loadData(); }, [filterClient,filterEmployee,dateFrom,dateTo]);
 
   useEffect(()=>{
-    const now = new Date();
-    const d = localDateString;
+    // All ranges are Israel calendar days, whatever time zone the computer is set to.
+    const today = israelDateString();
     switch(quickFilter){
-      case "today":   setDateFrom(d(now)); setDateTo(d(now)); break;
-      case "yesterday":{ const y=new Date(now); y.setDate(y.getDate()-1); setDateFrom(d(y)); setDateTo(d(y)); break; }
-      case "week":    { const w=new Date(now); w.setDate(w.getDate()-7); setDateFrom(d(w)); setDateTo(d(now)); break; }
+      case "today":   setDateFrom(today); setDateTo(today); break;
+      case "yesterday":{ const y=addDaysToDate(today,-1); setDateFrom(y); setDateTo(y); break; }
+      case "week":    setDateFrom(addDaysToDate(today,-7)); setDateTo(today); break;
       case "month": {
         // The whole current month: the 1st through the last day.
-        setDateFrom(d(new Date(now.getFullYear(), now.getMonth(), 1)));
-        setDateTo(d(new Date(now.getFullYear(), now.getMonth()+1, 0)));
+        const r = israelMonthRange(0); setDateFrom(r.from); setDateTo(r.to);
         break;
       }
       case "lastMonth": {
-        const first = new Date(now.getFullYear(), now.getMonth()-1, 1);
-        const last  = new Date(now.getFullYear(), now.getMonth(), 0); // day 0 = last day of previous month
-        setDateFrom(d(first)); setDateTo(d(last));
+        const r = israelMonthRange(-1); setDateFrom(r.from); setDateTo(r.to);
         break;
       }
     }
@@ -296,8 +295,8 @@ export default function ReportsPage() {
     if(!dateFrom || !dateTo) return;
     setLoading(true);
     try {
-      const fromISO = localDayStartISO(dateFrom);
-      const toISO   = localDayEndISO(dateTo);
+      const fromISO = israelDayStartISO(dateFrom);
+      const toISO   = israelDayEndISO(dateTo);
       const params  = new URLSearchParams({from:fromISO,to:toISO,role:user.role});
       // For employees: always filter to their own entries
       if(user.role==="employee") params.set("user_id",user.id);
@@ -456,7 +455,7 @@ export default function ReportsPage() {
 
   const buildDetailedRows = () => entries.map(e => {
     const r: Record<string,string> = {
-      תאריך: new Date(e.start_time).toLocaleDateString("he-IL"),
+      תאריך: new Date(e.start_time).toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem"}),
       לקוח:  e.customer?.company_name||"ללא לקוח",
       התחלה: isoToLocalTime(e.start_time),
       סיום:  e.end_time ? isoToLocalTime(e.end_time) : "",
@@ -529,14 +528,14 @@ export default function ReportsPage() {
     const title = reportTitle();
     const totalStr = formatDurationSeconds(totalSeconds);
     const now = new Date();
-    const nowStr = `${now.toLocaleDateString("he-IL")} ${now.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit"})}`;
+    const nowStr = `${now.toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem"})} ${now.toLocaleTimeString("he-IL",{hour:"2-digit",minute:"2-digit",timeZone:"Asia/Jerusalem"})}`;
 
     let bodyHTML = "";
 
     if(reportType==="detailed"){
       const empCol = includeEmployee ? "<th>עובד</th>" : "";
       bodyHTML = `<table><thead><tr><th>תאריך</th>${empCol}<th>לקוח</th><th>התחלה</th><th>סיום</th><th>משך</th><th>הערות</th></tr></thead><tbody>
-        ${entries.map(e=>`<tr><td>${new Date(e.start_time).toLocaleDateString("he-IL")}</td>
+        ${entries.map(e=>`<tr><td>${new Date(e.start_time).toLocaleDateString("he-IL",{timeZone:"Asia/Jerusalem"})}</td>
           ${includeEmployee?`<td>${e.user?.full_name||""}</td>`:""}
           <td>${e.customer?.company_name||"ללא לקוח"}</td>
           <td dir="ltr">${isoToLocalTime(e.start_time)}</td>
