@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import Header from "@/components/layout/Header";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
-import { formatHours, formatDurationSeconds, isOverdue } from "@/lib/utils";
+import { formatHours, formatDurationSeconds, isOverdue, localDateString, localDayStartISO, localDayEndISO } from "@/lib/utils";
 import { getTimerDisplaySeconds, ActiveTimer } from "@/store/timerStore";
 import { useTimerPresenceStore } from "@/store/timerPresenceStore";
 import Link from "next/link";
@@ -91,8 +91,9 @@ export default function DashboardPage() {
 
   const loadDashboard = async () => {
     try {
-      const today = new Date().toISOString().split("T")[0];
-      const monthStart = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split("T")[0];
+      const now = new Date();
+      const today = localDateString(now);
+      const monthStart = localDateString(new Date(now.getFullYear(), now.getMonth(), 1));
 
       const [tasksRes, clientsRes, timeRes, monthTimerRes, attendanceRes, usersRes] = await Promise.all([
         supabase.from("tasks").select("id, status, due_date, title, priority, customer:customers(company_name)")
@@ -102,14 +103,14 @@ export default function DashboardPage() {
         supabase.from("customers").select("id, status"),
         supabase.from("time_entries")
           .select("duration")
-          .gte("start_time", today + "T00:00:00")
-          .lte("start_time", today + "T23:59:59"),
+          .gte("start_time", localDayStartISO(today))
+          .lte("start_time", localDayEndISO(today)),
         supabase.from("time_entries")
           .select("user_id, duration")
-          .gte("start_time", monthStart + "T00:00:00"),
+          .gte("start_time", localDayStartISO(monthStart)),
         supabase.from("attendance")
           .select("user_id, total_hours")
-          .gte("check_in", monthStart + "T00:00:00"),
+          .gte("check_in", localDayStartISO(monthStart)),
         supabase.from("users").select("id, full_name").in("role", ["admin","employee"]).eq("status", "active"),
       ]);
 

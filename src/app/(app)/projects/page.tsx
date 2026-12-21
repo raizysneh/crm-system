@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Plus, Search, FolderOpen } from "lucide-react";
+import { Plus, Search, FolderOpen, Trash2 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,7 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { supabase } from "@/lib/supabase/client";
+import { supabase, authHeader } from "@/lib/supabase/client";
+import { useAuthStore } from "@/store/authStore";
 import { Project, Customer } from "@/types";
 import { toast } from "sonner";
 import { getStatusLabel, getStatusColor } from "@/lib/utils";
@@ -23,6 +24,9 @@ export default function ProjectsPage() {
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState("all");
   const [showForm, setShowForm] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === "admin";
 
   useEffect(() => { loadData(); }, [filterStatus]);
 
@@ -53,6 +57,28 @@ export default function ProjectsPage() {
       setClients((clientsRes.data || []) as Customer[]);
     } catch { toast.error("שגיאה בטעינת פרויקטים"); }
     finally { setLoading(false); }
+  };
+
+  const handleDelete = async (e: React.MouseEvent, project: Project) => {
+    // The card is a link: keep the click from opening the project.
+    e.preventDefault();
+    e.stopPropagation();
+    const kept = project.tasks_count
+      ? `\n\n${project.tasks_count} המשימות של הפרויקט ורישומי הזמן יישארו במערכת, אבל לא יהיו משויכים לפרויקט.`
+      : "";
+    if (!confirm(`למחוק את הפרויקט "${project.name}" לצמיתות?${kept}`)) return;
+    setDeletingId(project.id);
+    try {
+      const res = await fetch(`/api/projects?id=${project.id}`, { method: "DELETE", headers: await authHeader() });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(json.error || "שגיאה במחיקת הפרויקט"); return; }
+      setProjects(prev => prev.filter(p => p.id !== project.id));
+      toast.success("הפרויקט נמחק");
+    } catch {
+      toast.error("שגיאה במחיקת הפרויקט");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   const filtered = projects.filter(p =>
@@ -105,9 +131,23 @@ export default function ProjectsPage() {
                         <h3 className="font-semibold text-[#24302A] hover:text-[#4F7A5F]">{project.name}</h3>
                         <p className="text-sm text-[#6B7268] mt-0.5">{project.customer?.company_name}</p>
                       </div>
-                      <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getStatusColor(project.status)}`}>
-                        {getStatusLabel(project.status)}
-                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getStatusColor(project.status)}`}>
+                          {getStatusLabel(project.status)}
+                        </span>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            onClick={e => handleDelete(e, project)}
+                            disabled={deletingId === project.id}
+                            aria-label={`מחיקת הפרויקט ${project.name}`}
+                            title="מחיקת פרויקט"
+                            className="p-1.5 rounded-md text-[#9A9F94] hover:text-red-600 hover:bg-red-50 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {project.description && (

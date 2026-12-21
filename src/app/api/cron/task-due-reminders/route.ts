@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { sendMail } from "@/lib/mailer";
+import { israelDateString } from "@/lib/utils";
 
 function admin() {
   return createClient(
@@ -26,7 +27,8 @@ export async function GET(req: NextRequest) {
   }
 
   const db = admin();
-  const today = new Date().toISOString().split("T")[0];
+  // Server runs in UTC: "today" must be Israel's date, or reminders go out a day off near midnight.
+  const today = israelDateString();
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
   const { data: tasks, error } = await db

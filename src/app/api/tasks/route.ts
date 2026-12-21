@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthedUser, AuthedUser } from "@/lib/supabase/authServer";
+import { israelDateString } from "@/lib/utils";
 import { sendMail } from "@/lib/mailer";
 import { makeDeletionToken } from "@/lib/taskDeletionToken";
 
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
     if (custId)   q = q.eq("customer_id", custId);
     // Hide tasks with a future due date — show only today/overdue/no-date
     if (hideFuture) {
-      const today = new Date().toISOString().split("T")[0];
+      const today = israelDateString();
       q = q.or(`due_date.is.null,due_date.lte.${today}`);
     }
 

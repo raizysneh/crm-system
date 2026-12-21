@@ -2,14 +2,15 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { ArrowRight, Edit } from "lucide-react";
+import { ArrowRight, Edit, Trash2 } from "lucide-react";
 import Header from "@/components/layout/Header";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { supabase } from "@/lib/supabase/client";
+import { supabase, authHeader } from "@/lib/supabase/client";
+import { useAuthStore } from "@/store/authStore";
 import { Project, Task, Customer } from "@/types";
 import { toast } from "sonner";
 import { getStatusLabel, getStatusColor, formatHours } from "@/lib/utils";
@@ -25,6 +26,9 @@ export default function ProjectDetailPage() {
   const [clients, setClients] = useState<Customer[]>([]);
   const [loading, setLoading] = useState(true);
   const [showEdit, setShowEdit] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const { user } = useAuthStore();
+  const isAdmin = user?.role === "admin";
 
   useEffect(() => { loadData(); }, [id]);
 
@@ -57,6 +61,26 @@ export default function ProjectDetailPage() {
     finally { setLoading(false); }
   };
 
+  const handleDelete = async () => {
+    if (!project) return;
+    const kept = tasks.length
+      ? `\n\n${tasks.length} המשימות של הפרויקט ורישומי הזמן יישארו במערכת, אבל לא יהיו משויכים לפרויקט.`
+      : "";
+    if (!confirm(`למחוק את הפרויקט "${project.name}" לצמיתות?${kept}`)) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/projects?id=${project.id}`, { method: "DELETE", headers: await authHeader() });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(json.error || "שגיאה במחיקת הפרויקט"); return; }
+      toast.success("הפרויקט נמחק");
+      router.push("/projects");
+    } catch {
+      toast.error("שגיאה במחיקת הפרויקט");
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const handleStatusChange = async (taskId: string, status: string) => {
     const { error } = await supabase.from("tasks").update({ status }).eq("id", taskId);
     if (!error) setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: status as any } : t));
@@ -80,6 +104,12 @@ export default function ProjectDetailPage() {
           <Button size="sm" variant="outline" onClick={() => setShowEdit(true)}>
             <Edit className="h-4 w-4" /> ערוך
           </Button>
+          {isAdmin && (
+            <Button size="sm" variant="outline" onClick={handleDelete} loading={deleting}
+              className="text-red-600 border-red-200 hover:bg-red-50">
+              {!deleting && <Trash2 className="h-4 w-4" />} מחק
+            </Button>
+          )}
         </div>
 
         <Card>

@@ -23,16 +23,16 @@ interface ReportsFilterStore {
   setBreakdownBy: (v: "customer" | "employee") => void;
 }
 
-const today = new Date().toISOString().split("T")[0];
-
+// Default view is "this month". The exact dates are filled in by the reports
+// page from quickFilter on mount (local time), so these are only placeholders.
 export const useReportsFilterStore = create<ReportsFilterStore>()(
   persist(
     (set) => ({
       filterClient: "all",
       filterEmployee: "all",
-      dateFrom: today,
-      dateTo: today,
-      quickFilter: "today",
+      dateFrom: "",
+      dateTo: "",
+      quickFilter: "month",
       reportType: "detailed",
       includeEmployee: true,
       breakdownBy: "customer",
@@ -45,6 +45,15 @@ export const useReportsFilterStore = create<ReportsFilterStore>()(
       setIncludeEmployee:(v) => set({ includeEmployee: v }),
       setBreakdownBy:    (v) => set({ breakdownBy: v }),
     }),
-    { name: "crm-reports-filters" }
+    {
+      name: "crm-reports-filters",
+      // Choices are remembered while moving around the app (sessionStorage), but
+      // every new visit to the system opens the reports on "this month".
+      storage: {
+        getItem: (k) => { try { const v = sessionStorage.getItem(k); return v ? JSON.parse(v) : null; } catch { return null; } },
+        setItem: (k, v) => { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch {} },
+        removeItem: (k) => { try { sessionStorage.removeItem(k); } catch {} },
+      },
+    }
   )
 );

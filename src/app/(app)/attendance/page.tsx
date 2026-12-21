@@ -27,7 +27,6 @@ export default function AttendancePage() {
     if (!user) return;
     setLoading(true);
     try {
-      const today = new Date().toISOString().split("T")[0];
 
       // Check active attendance (clock-in without clock-out)
       const { data: active } = await supabase.from("attendance")

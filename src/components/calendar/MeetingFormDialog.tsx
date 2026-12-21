@@ -22,7 +22,7 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
   const [title, setTitle]         = useState(meeting?.title || "");
   const [customerId, setCustomerId] = useState(meeting?.customer_id || "");
   const [date, setDate]           = useState(
-    defaultDate || (meeting ? meeting.start_time.split("T")[0] : new Date().toISOString().split("T")[0])
+    defaultDate || (meeting ? meeting.start_time.split("T")[0] : new Date().toLocaleDateString("en-CA"))
   );
   const [startTime, setStartTime] = useState(
     meeting ? meeting.start_time.slice(11, 16) : "09:00"

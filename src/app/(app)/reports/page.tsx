@@ -12,7 +12,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTimerStore } from "@/store/timerStore";
 import { useReportsFilterStore } from "@/store/reportsFilterStore";
 import { toast } from "sonner";
-import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn } from "@/lib/utils";
+import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn, localDateString, localDayStartISO, localDayEndISO } from "@/lib/utils";
 import * as XLSX from "xlsx";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -270,15 +270,21 @@ export default function ReportsPage() {
 
   useEffect(()=>{
     const now = new Date();
+    const d = localDateString;
     switch(quickFilter){
-      case "today":   setDateFrom(now.toISOString().split("T")[0]); setDateTo(now.toISOString().split("T")[0]); break;
-      case "yesterday":{ const y=new Date(now); y.setDate(y.getDate()-1); const d=y.toISOString().split("T")[0]; setDateFrom(d); setDateTo(d); break; }
-      case "week":    { const w=new Date(now); w.setDate(w.getDate()-7); setDateFrom(w.toISOString().split("T")[0]); setDateTo(now.toISOString().split("T")[0]); break; }
-      case "month":   { const m=new Date(now.getFullYear(),now.getMonth(),1); setDateFrom(m.toISOString().split("T")[0]); setDateTo(now.toISOString().split("T")[0]); break; }
+      case "today":   setDateFrom(d(now)); setDateTo(d(now)); break;
+      case "yesterday":{ const y=new Date(now); y.setDate(y.getDate()-1); setDateFrom(d(y)); setDateTo(d(y)); break; }
+      case "week":    { const w=new Date(now); w.setDate(w.getDate()-7); setDateFrom(d(w)); setDateTo(d(now)); break; }
+      case "month": {
+        // The whole current month: the 1st through the last day.
+        setDateFrom(d(new Date(now.getFullYear(), now.getMonth(), 1)));
+        setDateTo(d(new Date(now.getFullYear(), now.getMonth()+1, 0)));
+        break;
+      }
       case "lastMonth": {
         const first = new Date(now.getFullYear(), now.getMonth()-1, 1);
         const last  = new Date(now.getFullYear(), now.getMonth(), 0); // day 0 = last day of previous month
-        setDateFrom(first.toISOString().split("T")[0]); setDateTo(last.toISOString().split("T")[0]);
+        setDateFrom(d(first)); setDateTo(d(last));
         break;
       }
     }
@@ -286,10 +292,12 @@ export default function ReportsPage() {
 
   const loadData = async () => {
     if(!user) return;
+    // Dates are filled from the quick filter right after mount; wait for them.
+    if(!dateFrom || !dateTo) return;
     setLoading(true);
     try {
-      const fromISO = new Date(dateFrom+"T00:00:00").toISOString();
-      const toISO   = new Date(dateTo  +"T23:59:59").toISOString();
+      const fromISO = localDayStartISO(dateFrom);
+      const toISO   = localDayEndISO(dateTo);
       const params  = new URLSearchParams({from:fromISO,to:toISO,role:user.role});
       // For employees: always filter to their own entries
       if(user.role==="employee") params.set("user_id",user.id);

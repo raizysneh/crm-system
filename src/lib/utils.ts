@@ -6,6 +6,32 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+// ── Calendar dates ─────────────────────────────────────────────────────────
+// Never use toISOString() to get a "YYYY-MM-DD" date: it converts to UTC first,
+// and in Israel (UTC+2/+3) local midnight is still the previous day in UTC —
+// e.g. "1st of the month" came out as the last day of the previous month.
+
+/** The local calendar date of `d` as YYYY-MM-DD (browser time zone). */
+export function localDateString(d: Date = new Date()): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+/** Start/end of a local calendar day (YYYY-MM-DD) as UTC instants, for timestamp queries. */
+export function localDayStartISO(date: string): string {
+  return new Date(`${date}T00:00:00`).toISOString();
+}
+export function localDayEndISO(date: string): string {
+  return new Date(`${date}T23:59:59.999`).toISOString();
+}
+
+/** Today's date in Israel as YYYY-MM-DD — for server code, which runs in UTC. */
+export function israelDateString(d: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem" }).format(d);
+}
+
 export function formatDate(date: string | Date, fmt = "dd/MM/yyyy") {
   return format(new Date(date), fmt);
 }
