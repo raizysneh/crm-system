@@ -12,7 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/lib/supabase/client";
 import { Customer, Task, Project, TimeEntry } from "@/types";
 import { toast } from "sonner";
-import { formatDateTime, formatHours, getStatusLabel, getStatusColor, isOverdue } from "@/lib/utils";
+import { formatDateTime, formatHours, getStatusLabel, getStatusColor, isOverdue, israelDayStartISO, packagePeriodStart } from "@/lib/utils";
 import Link from "next/link";
 import ClientFormDialog from "@/components/clients/ClientFormDialog";
 
@@ -23,6 +23,7 @@ export default function ClientDetailPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [timeEntries, setTimeEntries] = useState<TimeEntry[]>([]);
+  const [periodSeconds, setPeriodSeconds] = useState(0);
   const [loading, setLoading] = useState(true);
   const [showEdit, setShowEdit] = useState(false);
 
@@ -40,6 +41,12 @@ export default function ClientDetailPage() {
 
       if (clientRes.error) throw clientRes.error;
       setClient(clientRes.data);
+
+      // Hours used in the current package period (from the renewal day, Israel time)
+      const periodStart = israelDayStartISO(packagePeriodStart(clientRes.data.renewal_day));
+      const { data: periodEntries } = await supabase
+        .from("time_entries").select("duration").eq("customer_id", id).gte("start_time", periodStart);
+      setPeriodSeconds((periodEntries || []).reduce((sum, e) => sum + (e.duration || 0), 0));
       setTasks(tasksRes.data || []);
       setProjects(projectsRes.data || []);
       setTimeEntries(timeRes.data || []);
@@ -62,7 +69,7 @@ export default function ClientDetailPage() {
 
   if (!client) return null;
 
-  const totalHours = timeEntries.reduce((sum, e) => sum + (e.duration || 0), 0);
+  const totalHours = periodSeconds;
   const openTasks = tasks.filter(t => !["completed", "cancelled"].includes(t.status)).length;
 
   return (

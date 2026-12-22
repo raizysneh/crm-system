@@ -12,6 +12,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { Customer } from "@/types";
 import { toast } from "sonner";
+import { israelDayStartISO, packagePeriodStart } from "@/lib/utils";
 import Link from "next/link";
 import ClientFormDialog from "@/components/clients/ClientFormDialog";
 
@@ -39,7 +40,35 @@ export default function ClientsPage() {
 
       const { data, error } = await query;
       if (error) throw error;
-      setClients(data || []);
+      const list = (data || []) as Customer[];
+
+      // Hours used in each client's current package period (Israel time)
+      const starts = new Map(list.map(c => [c.id, israelDayStartISO(packagePeriodStart(c.renewal_day))]));
+      const earliest = [...starts.values()].sort()[0];
+      const used = new Map<string, number>();
+      if (earliest) {
+        const { data: entries } = await supabase
+          .from("time_entries")
+          .select("customer_id, duration, start_time")
+          .gte("start_time", earliest)
+          .not("customer_id", "is", null);
+        for (const e of entries || []) {
+          const start = starts.get(e.customer_id);
+          if (!start || new Date(e.start_time) < new Date(start)) continue;
+          used.set(e.customer_id, (used.get(e.customer_id) || 0) + (e.duration || 0));
+        }
+      }
+
+      setClients(list.map(c => {
+        const seconds = used.get(c.id) || 0;
+        const hours = Math.round((seconds / 3600) * 10) / 10;
+        return {
+          ...c,
+          hours_used: hours,
+          hours_remaining: c.monthly_hours ? Math.max(c.monthly_hours - hours, 0) : undefined,
+          usage_percentage: c.monthly_hours ? (seconds / 3600 / c.monthly_hours) * 100 : 0,
+        };
+      }));
     } catch (error) {
       toast.error("שגיאה בטעינת לקוחות");
     } finally {

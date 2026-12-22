@@ -79,6 +79,19 @@ export function israelMonthRange(offset = 0, now: Date = new Date()): { from: st
   return { from: first.toISOString().slice(0, 10), to: last.toISOString().slice(0, 10) };
 }
 
+/**
+ * Start date (YYYY-MM-DD, Israel calendar) of a customer's current package period.
+ * The period renews on `renewalDay` each month (clamped to the month's length).
+ */
+export function packagePeriodStart(renewalDay = 1, now: Date = new Date()): string {
+  const [y, m, d] = israelDateString(now).split("-").map(Number);
+  const day = Math.min(Math.max(renewalDay || 1, 1), 31);
+  const clamp = (yy: number, mm: number) => Math.min(day, new Date(Date.UTC(yy, mm, 0)).getUTCDate());
+  let py = y, pm = m;
+  if (d < clamp(y, m)) { pm -= 1; if (pm === 0) { pm = 12; py -= 1; } }
+  return `${py}-${String(pm).padStart(2, "0")}-${String(clamp(py, pm)).padStart(2, "0")}`;
+}
+
 export function formatDate(date: string | Date, fmt = "dd/MM/yyyy") {
   return format(new Date(date), fmt);
 }
