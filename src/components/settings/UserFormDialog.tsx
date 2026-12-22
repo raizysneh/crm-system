@@ -20,6 +20,7 @@ const schema = z.object({
   phone: z.string().optional(),
   password: z.string().optional(),
   can_delete_tasks: z.boolean().optional(),
+  two_factor_enabled: z.boolean().optional(),
 });
 
 type FormData = z.infer<typeof schema>;
@@ -42,6 +43,7 @@ export default function UserFormDialog({ user, onClose, onSave }: Props) {
       phone: user?.phone || "",
       password: "",
       can_delete_tasks: user?.can_delete_tasks || false,
+      two_factor_enabled: user?.two_factor_enabled || false,
     },
   });
 
@@ -59,6 +61,7 @@ export default function UserFormDialog({ user, onClose, onSave }: Props) {
             phone: data.phone,
             password: data.password || undefined,
             can_delete_tasks: data.can_delete_tasks || false,
+            two_factor_enabled: data.two_factor_enabled || false,
           }),
         });
         const json = await res.json();
@@ -141,6 +144,16 @@ export default function UserFormDialog({ user, onClose, onSave }: Props) {
               <div>
                 <p className="text-sm font-medium">מחיקת משימות ללא אישור</p>
                 <p className="text-xs text-[#6B7268]">אחרת, בקשת מחיקה תישלח למנהל לאישור</p>
+              </div>
+            </label>
+          )}
+
+          {user && (
+            <label className="flex items-center gap-3 cursor-pointer bg-[#F5F5F0] rounded-lg p-3">
+              <input type="checkbox" {...register("two_factor_enabled")} className="w-4 h-4 rounded" />
+              <div>
+                <p className="text-sm font-medium">אימות דו-שלבי במייל</p>
+                <p className="text-xs text-[#6B7268]">בכל כניסה יישלח קוד למייל {user.email}. רק מנהל יכול לכבות.</p>
               </div>
             </label>
           )}

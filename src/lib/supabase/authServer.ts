@@ -5,6 +5,11 @@ export interface AuthedUser {
   id: string;
   role: "admin" | "employee" | "client";
   can_delete_tasks: boolean;
+  email: string;
+  sessionId: string | null;
+  twoFactorEnabled: boolean;
+  /** 2FA is on and this login session has not entered the email code yet. */
+  mfaPending: boolean;
 }
 
 function admin() {
@@ -15,9 +20,24 @@ function admin() {
   );
 }
 
+// The token was already verified by auth.getUser(); this only reads its claims.
+function sessionIdFromToken(token: string): string | null {
+  try {
+    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+    return typeof payload.session_id === "string" ? payload.session_id : null;
+  } catch {
+    return null;
+  }
+}
+
 // Verifies the bearer token against Supabase Auth and looks up the caller's
 // real role from the DB — never trust a role/user_id sent by the client.
-export async function getAuthedUser(req: NextRequest): Promise<AuthedUser | null> {
+// A session still waiting for its 2FA email code is treated as not signed in,
+// unless the route opts in with allowMfaPending (the code send/verify routes).
+export async function getAuthedUser(
+  req: NextRequest,
+  opts: { allowMfaPending?: boolean } = {}
+): Promise<AuthedUser | null> {
   const authHeader = req.headers.get("authorization") || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
   if (!token) return null;
@@ -26,20 +46,39 @@ export async function getAuthedUser(req: NextRequest): Promise<AuthedUser | null
   const { data: authData, error: authError } = await client.auth.getUser(token);
   if (authError || !authData.user) return null;
 
-  let { data: profile, error: profileError } = await client
+  // select("*") so a column that a migration has not added yet doesn't break auth.
+  const { data: profile, error: profileError } = await client
     .from("users")
-    .select("id, role, can_delete_tasks")
+    .select("*")
     .eq("id", authData.user.id)
     .single();
-
-  if (profileError) {
-    // can_delete_tasks may not exist yet (migration_004 not run) — fall back
-    // rather than breaking auth for every route in the meantime.
-    const fallback = await client.from("users").select("id, role").eq("id", authData.user.id).single();
-    profile = fallback.data as any;
-    profileError = fallback.error;
-  }
   if (profileError || !profile) return null;
 
-  return { id: profile.id, role: profile.role, can_delete_tasks: !!(profile as any).can_delete_tasks };
+  const sessionId = sessionIdFromToken(token);
+  const twoFactorEnabled = !!profile.two_factor_enabled;
+  let mfaPending = false;
+  if (twoFactorEnabled) {
+    if (!sessionId) {
+      mfaPending = true;
+    } else {
+      const { data: verified } = await client
+        .from("mfa_verified_sessions")
+        .select("session_id")
+        .eq("session_id", sessionId)
+        .eq("user_id", profile.id)
+        .maybeSingle();
+      mfaPending = !verified;
+    }
+  }
+  if (mfaPending && !opts.allowMfaPending) return null;
+
+  return {
+    id: profile.id,
+    role: profile.role,
+    can_delete_tasks: !!profile.can_delete_tasks,
+    email: authData.user.email || profile.email,
+    sessionId,
+    twoFactorEnabled,
+    mfaPending,
+  };
 }

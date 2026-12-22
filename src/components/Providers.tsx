@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
 import { User } from "@/types";
+import { fetchProfileWithMfa } from "@/lib/supabase/profile";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -12,9 +13,11 @@ const queryClient = new QueryClient({
   },
 });
 
+// A session that still owes its 2FA email code counts as "no user": the app
+// layout then sends it to /login, which shows the code screen.
 async function fetchProfile(userId: string): Promise<User | null> {
-  const { data } = await supabase.from("users").select("*").eq("id", userId).single();
-  return (data as User | null) ?? null;
+  const { profile, mfaPending } = await fetchProfileWithMfa(userId);
+  return mfaPending ? null : profile;
 }
 
 export default function Providers({ children }: { children: React.ReactNode }) {
@@ -49,11 +52,13 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         if (event === "INITIAL_SESSION" || event === "USER_UPDATED") {
           // Defer: Supabase must not be called inside this callback (deadlock).
           setTimeout(async () => {
-            const profile = await fetchProfile(authId);
+            const { profile, mfaPending } = await fetchProfileWithMfa(authId);
             const latest = useAuthStore.getState().user;
             // Only replace the object when something changed, so pages that
             // depend on `user` don't re-fetch their data for nothing.
-            if (profile && latest?.id === authId && JSON.stringify(profile) !== JSON.stringify(latest)) {
+            if (mfaPending && latest?.id === authId) {
+              setUser(null);
+            } else if (profile && latest?.id === authId && JSON.stringify(profile) !== JSON.stringify(latest)) {
               setUser(profile);
             }
           }, 0);

@@ -19,6 +19,7 @@ export interface User {
   status: UserStatus;
   avatar_url?: string;
   can_delete_tasks?: boolean;
+  two_factor_enabled?: boolean;
   created_at: string;
 }
 

@@ -151,7 +151,7 @@ export async function PATCH(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { id, full_name, role, phone, password, send_invite, email, status, can_delete_tasks } = body;
+    const { id, full_name, role, phone, password, send_invite, email, status, can_delete_tasks, two_factor_enabled } = body;
     const admin = getAdminClient();
 
     if (send_invite && email) {
@@ -194,9 +194,16 @@ export async function PATCH(req: NextRequest) {
     const updateData: any = { full_name, role, phone: phone || null };
     if (status !== undefined) updateData.status = status;
     if (can_delete_tasks !== undefined) updateData.can_delete_tasks = !!can_delete_tasks;
+    // Two-factor login by email: only an admin can turn it on or off (this route is admin-only).
+    if (two_factor_enabled !== undefined) updateData.two_factor_enabled = !!two_factor_enabled;
     const { error: dbError } = await admin.from("users").update(updateData).eq("id", id);
 
     if (dbError) return NextResponse.json({ error: dbError.message }, { status: 400 });
+
+    // An admin turning it on for themselves keeps the session they are using now.
+    if (two_factor_enabled && id === authedUser.id && authedUser.sessionId) {
+      await admin.from("mfa_verified_sessions").upsert({ session_id: authedUser.sessionId, user_id: id });
+    }
 
     if (password) {
       const { error } = await admin.auth.admin.updateUserById(id, { password });

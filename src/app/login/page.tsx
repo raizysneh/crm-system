@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Eye, EyeOff, Lock, Mail, ShieldOff } from "lucide-react";
-import { supabase } from "@/lib/supabase/client";
+import { Eye, EyeOff, Lock, Mail, ShieldCheck } from "lucide-react";
+import { supabase, authHeader } from "@/lib/supabase/client";
+import { fetchProfileWithMfa } from "@/lib/supabase/profile";
 import { useAuthStore } from "@/store/authStore";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -24,7 +25,7 @@ async function loadUserIntoStore(userId: string) {
   return profile;
 }
 
-type Mode = "login" | "forgot" | "mfa-blocked";
+type Mode = "login" | "forgot" | "mfa-code";
 
 const loginSchema = z.object({
   email: z.string().email("כתובת מייל לא תקינה"),
@@ -41,8 +42,66 @@ export default function LoginPage() {
   const [forgotEmail,  setForgotEmail]    = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
   const [mfaEmail,     setMfaEmail]       = useState("");
-  const [mfaPassword,  setMfaPassword]    = useState("");
-  const [mfaRemoving,  setMfaRemoving]    = useState(false);
+  const [mfaCode,      setMfaCode]        = useState("");
+  const [mfaVerifying, setMfaVerifying]   = useState(false);
+  const [mfaSending,   setMfaSending]     = useState(false);
+
+  /* ── 2FA: email a code for the current session ── */
+  const sendMfaCode = async (quiet = false) => {
+    setMfaSending(true);
+    try {
+      const res = await fetch("/api/mfa/send", { method: "POST", headers: await authHeader() });
+      const json = await res.json().catch(() => ({}));
+      if (res.status === 429 && quiet) return; // a code from a moment ago is still valid
+      if (!res.ok) { toast.error(json.error || "שליחת הקוד נכשלה"); return; }
+      toast.success("קוד אימות נשלח למייל");
+    } finally {
+      setMfaSending(false);
+    }
+  };
+
+  // Came back to /login while the session still owes its code (e.g. after a refresh).
+  useEffect(() => {
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const { profile, mfaPending } = await fetchProfileWithMfa(session.user.id);
+      if (!mfaPending) return;
+      setMfaEmail(profile?.email || session.user.email || "");
+      setMode("mfa-code");
+      sendMfaCode(true);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleVerifyMfa = async () => {
+    const code = mfaCode.replace(/\D/g, "");
+    if (code.length !== 6) { toast.error("יש להקליד קוד בן 6 ספרות"); return; }
+    setMfaVerifying(true);
+    try {
+      const res = await fetch("/api/mfa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ code }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(json.error || "קוד שגוי"); return; }
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setMode("login"); return; }
+      await loadUserIntoStore(session.user.id);
+      router.push("/dashboard");
+    } catch {
+      toast.error("שגיאה באימות, נסו שוב");
+    } finally {
+      setMfaVerifying(false);
+    }
+  };
+
+  const cancelMfa = async () => {
+    await supabase.auth.signOut();
+    setMfaCode("");
+    setMode("login");
+  };
 
   const loginForm = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -62,11 +121,18 @@ export default function LoginPage() {
         return;
       }
 
-      // MFA required: session is null even though no error
       if (!authData.session) {
-        setMfaEmail(data.email);
-        setMfaPassword(data.password);
-        setMode("mfa-blocked");
+        toast.error("שגיאה בהתחברות, נסה שוב");
+        return;
+      }
+
+      // Two-factor by email: password was right, now the emailed code is needed.
+      const { profile, mfaPending } = await fetchProfileWithMfa(authData.session.user.id);
+      if (mfaPending) {
+        setMfaEmail(profile?.email || data.email);
+        setMfaCode("");
+        setMode("mfa-code");
+        await sendMfaCode();
         return;
       }
 
@@ -76,43 +142,6 @@ export default function LoginPage() {
       toast.error("שגיאה בהתחברות, נסה שוב");
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  /* ── Remove phone MFA and retry login ── */
-  const handleRemoveMfa = async () => {
-    setMfaRemoving(true);
-    try {
-      const res = await fetch("/api/disable-mfa", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: mfaEmail, password: mfaPassword }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        toast.error(json.error || "שגיאה בהסרת האימות");
-        return;
-      }
-
-      // Retry login now that MFA is removed
-      const { data: authData, error } = await supabase.auth.signInWithPassword({
-        email: mfaEmail,
-        password: mfaPassword,
-      });
-
-      if (error || !authData.session) {
-        toast.error("האימות הוסר — כעת נסי להתחבר שוב");
-        setMode("login");
-        return;
-      }
-
-      toast.success("האימות הוסר, מתחבר...");
-      await loadUserIntoStore(authData.session.user.id);
-      router.push("/dashboard");
-    } catch {
-      toast.error("שגיאה, נסי שוב");
-    } finally {
-      setMfaRemoving(false);
     }
   };
 
@@ -200,27 +229,35 @@ export default function LoginPage() {
               </form>
             )}
 
-            {/* ── MFA BLOCKED ── */}
-            {mode === "mfa-blocked" && (
-              <div className="space-y-5 text-center">
-                <div className="w-14 h-14 bg-amber-50 rounded-full flex items-center justify-center mx-auto">
-                  <ShieldOff className="h-7 w-7 text-amber-500" />
+            {/* ── 2FA EMAIL CODE ── */}
+            {mode === "mfa-code" && (
+              <form onSubmit={e => { e.preventDefault(); handleVerifyMfa(); }} className="space-y-5 text-center">
+                <div className="w-14 h-14 bg-[#E1EBE4] rounded-full flex items-center justify-center mx-auto">
+                  <ShieldCheck className="h-7 w-7 text-[#4F7A5F]" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-bold text-[#24302A] mb-1">אימות דו-שלבי פעיל</h2>
+                  <h2 className="text-lg font-bold text-[#24302A] mb-1">אימות דו-שלבי</h2>
                   <p className="text-sm text-[#6B7268]">
-                    החשבון שלך מוגן באימות טלפוני (OTP).<br />
-                    לחצי על הכפתור למטה להסרתו ולהתחברות ישירה במייל וסיסמה.
+                    שלחנו קוד בן 6 ספרות אל<br />
+                    <span className="font-medium text-[#24302A]" dir="ltr">{mfaEmail}</span>
                   </p>
                 </div>
-                <Button onClick={handleRemoveMfa} loading={mfaRemoving} className="w-full h-10">
-                  {mfaRemoving ? "מסיר אימות..." : "הסר אימות טלפוני והתחבר"}
+                <Input value={mfaCode} onChange={e => setMfaCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  inputMode="numeric" autoComplete="one-time-code" placeholder="000000" dir="ltr" autoFocus
+                  className="text-center text-2xl tracking-[0.5em] h-12" />
+                <Button type="submit" loading={mfaVerifying} className="w-full h-10">
+                  {mfaVerifying ? "מאמת..." : "אמת והיכנס"}
                 </Button>
-                <button type="button" onClick={() => setMode("login")}
-                  className="text-sm text-[#9A9F94] hover:text-[#6B7268]">
-                  חזרה
-                </button>
-              </div>
+                <div className="flex justify-between text-sm">
+                  <button type="button" onClick={() => sendMfaCode()} disabled={mfaSending}
+                    className="text-[#4F7A5F] hover:underline disabled:opacity-50">
+                    {mfaSending ? "שולח..." : "שלח קוד חדש"}
+                  </button>
+                  <button type="button" onClick={cancelMfa} className="text-[#9A9F94] hover:text-[#6B7268]">
+                    חזרה
+                  </button>
+                </div>
+              </form>
             )}
 
             {/* ── FORGOT PASSWORD ── */}
