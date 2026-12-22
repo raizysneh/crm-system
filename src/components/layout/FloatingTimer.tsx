@@ -190,33 +190,121 @@ export default function FloatingTimer() {
   const totalSeconds = timers.reduce((s, t) => s + getTimerDisplaySeconds(t), 0);
   const hasRunning   = timers.some(t => !t.is_paused);
 
+  // The PiP window's buttons call the latest handlers, not the ones from when it opened.
+  const handleStopRef = useRef(handleStop);
+  handleStopRef.current = handleStop;
+
   const openPiP = async () => {
     if (!("documentPictureInPicture" in window)) {
       toast.error("Picture-in-Picture דורש Chrome 116+ — נסי לעדכן את הדפדפן");
       return;
     }
     try {
-      const pip = await (window as any).documentPictureInPicture.requestWindow({ width: 260, height: 60 + timers.length * 90 });
-      pip.document.documentElement.dir = "rtl";
-      pip.document.head.innerHTML = `<style>
+      const pip = await (window as any).documentPictureInPicture.requestWindow({ width: 280, height: 70 + timers.length * 100 });
+      const doc: Document = pip.document;
+      doc.documentElement.dir = "rtl";
+      doc.head.innerHTML = `<style>
         *{box-sizing:border-box;margin:0;padding:0}
         body{background:#24302A;font-family:sans-serif;padding:12px;color:white;overflow:hidden}
-        .row{padding:8px 0;border-bottom:1px solid #34473B}
-        .row:last-child{border:0}
+        .row{padding:8px 0;border-bottom:1px solid #34473B;display:flex;align-items:center;gap:8px}
+        .row:last-of-type{border:0}
+        .info{flex:1;min-width:0}
         .name{font-size:12px;color:#9A9F94;margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .time{font-size:30px;font-weight:700;font-family:monospace;letter-spacing:1px}
+        .time{font-size:28px;font-weight:700;font-family:monospace;letter-spacing:1px}
         .green{color:#22c55e} .yellow{color:#eab308}
-        .total{font-size:11px;color:#6B7268;padding-top:6px;text-align:center}
+        .btn{width:34px;height:34px;border-radius:50%;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0}
+        .btn:hover{filter:brightness(1.15)}
+        .toggle{background:#34473B;color:white}
+        .stop{background:#dc2626;color:white}
+        .total{font-size:11px;color:#9A9F94;padding-top:6px;text-align:center}
+        .note{font-size:11px;color:#eab308;padding-top:6px;text-align:center}
+        .empty{color:#9A9F94;text-align:center;padding:20px 0}
       </style>`;
-      const render = () => {
+
+      // Buttons: one delegated listener, so the per-second refresh never swallows a click.
+      doc.body.addEventListener("click", (ev: MouseEvent) => {
+        const btn = (ev.target as HTMLElement).closest("button[data-action]") as HTMLButtonElement | null;
+        if (!btn) return;
         const store = useTimerStore.getState();
-        if (!store.timers.length) { pip.document.body.innerHTML = '<div style="color:#6B7268;text-align:center;padding:20px 0">אין טיימרים פעילים</div>'; return; }
-        pip.document.body.innerHTML = store.timers.map(t => {
-          const s = getTimerDisplaySeconds(t);
-          const hh = Math.floor(s/3600), mm = Math.floor((s%3600)/60), ss = s%60;
-          const str = hh > 0 ? `${hh}:${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}` : `${String(mm).padStart(2,"0")}:${String(ss).padStart(2,"0")}`;
-          return `<div class="row"><div class="name">${t.customer_name||"ללא לקוח"}</div><div class="time ${t.is_paused?"yellow":"green"}">${str}</div></div>`;
-        }).join("") + (store.timers.length>1 ? `<div class="total">סה"כ: ${formatDurationSeconds(store.timers.reduce((a,t)=>a+getTimerDisplaySeconds(t),0))}</div>` : "");
+        const timer = store.timers.find(t => t.id === btn.dataset.id);
+        if (!timer) return;
+        if (btn.dataset.action === "toggle") {
+          if (timer.is_paused) store.resumeTimer(timer.id); else store.pauseTimer(timer.id);
+        } else if (btn.dataset.action === "stop") {
+          if (!timer.customer_id) {
+            note = "בחרי לקוח לשמירה בחלון הראשי של המערכת";
+            setTimeout(() => { note = ""; render(); }, 8000);
+          }
+          handleStopRef.current(timer);
+        }
+        render();
+      });
+
+      const fmt = (sec: number) => {
+        const hh = Math.floor(sec / 3600), mm = Math.floor((sec % 3600) / 60), ss = sec % 60;
+        return hh > 0 ? `${hh}:${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}` : `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+      };
+
+      let note = "";
+      let shape = "";
+      // Rebuild the rows only when the timers change; otherwise just update the clocks.
+      const render = () => {
+        const list = useTimerStore.getState().timers;
+        const nextShape = JSON.stringify([list.map(t => [t.id, t.is_paused, t.customer_name, t.task_title]), note]);
+        if (nextShape !== shape) {
+          shape = nextShape;
+          doc.body.replaceChildren();
+          if (!list.length) {
+            const empty = doc.createElement("div");
+            empty.className = "empty";
+            empty.textContent = "אין טיימרים פעילים";
+            doc.body.append(empty);
+          }
+          for (const t of list) {
+            const row = doc.createElement("div");
+            row.className = "row";
+            row.dataset.id = t.id;
+            const info = doc.createElement("div");
+            info.className = "info";
+            const name = doc.createElement("div");
+            name.className = "name";
+            name.textContent = t.customer_name || "ללא לקוח"; // textContent: names are never parsed as HTML
+            const time = doc.createElement("div");
+            time.className = `time ${t.is_paused ? "yellow" : "green"}`;
+            info.append(name, time);
+            const toggle = doc.createElement("button");
+            toggle.className = "btn toggle";
+            toggle.dataset.action = "toggle";
+            toggle.dataset.id = t.id;
+            toggle.title = t.is_paused ? "המשך" : "השהה";
+            toggle.textContent = t.is_paused ? "▶" : "❚❚";
+            const stop = doc.createElement("button");
+            stop.className = "btn stop";
+            stop.dataset.action = "stop";
+            stop.dataset.id = t.id;
+            stop.title = "עצור ושמור";
+            stop.textContent = "■";
+            row.append(info, toggle, stop);
+            doc.body.append(row);
+          }
+          if (list.length > 1) {
+            const total = doc.createElement("div");
+            total.className = "total";
+            doc.body.append(total);
+          }
+          if (note) {
+            const n = doc.createElement("div");
+            n.className = "note";
+            n.textContent = note;
+            doc.body.append(n);
+          }
+        }
+        for (const t of list) {
+          const el = doc.querySelector(`.row[data-id="${CSS.escape(t.id)}"] .time`);
+          if (el) el.textContent = fmt(getTimerDisplaySeconds(t));
+        }
+        const total = doc.querySelector(".total");
+        if (total) total.textContent = `סה"כ: ${formatDurationSeconds(list.reduce((sum, t) => sum + getTimerDisplaySeconds(t), 0))}`;
       };
       render();
       const iv = setInterval(render, 1000);
