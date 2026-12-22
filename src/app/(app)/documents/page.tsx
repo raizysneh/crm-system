@@ -85,12 +85,16 @@ export default function DocumentsPage() {
       let fileType = null;
 
       if (file) {
-        const ext = file.name.split(".").pop();
-        const path = `documents/${user.id}/${Date.now()}.${ext}`;
-        const { error: uploadError } = await supabase.storage.from("documents").upload(path, file);
-        if (uploadError) throw uploadError;
-        const { data: urlData } = supabase.storage.from("documents").getPublicUrl(path);
-        fileUrl = urlData.publicUrl;
+        // Same server upload route the client portal uses (the "documents"
+        // storage bucket this used to write to directly was never created).
+        const form = new FormData();
+        form.append("file", file);
+        form.append("bucket", "attachments");
+        form.append("path", `documents/${user.id}/${Date.now()}_${file.name.replace(/[^\w.\-]/g, "_")}`);
+        const uploadRes = await fetch("/api/upload", { method: "POST", body: form, headers: await authHeader() });
+        const uploadJson = await uploadRes.json().catch(() => ({}));
+        if (!uploadRes.ok || !uploadJson.url) throw new Error(uploadJson.error || "שגיאה בהעלאת הקובץ");
+        fileUrl = uploadJson.url;
         fileType = file.type;
       }
 

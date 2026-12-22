@@ -3,7 +3,6 @@ import "./globals.css";
 import { Heebo } from "next/font/google";
 import { Toaster } from "sonner";
 import Providers from "@/components/Providers";
-import QuickActionsButton from "@/components/layout/QuickActionsButton";
 
 const heebo = Heebo({
   subsets: ["hebrew", "latin"],
@@ -26,7 +25,6 @@ export default function RootLayout({
       <body className={`min-h-full bg-background text-foreground antialiased ${heebo.className}`} suppressHydrationWarning>
         <Providers>
           {children}
-          <QuickActionsButton />
           <Toaster position="top-center" richColors dir="rtl" />
         </Providers>
       </body>

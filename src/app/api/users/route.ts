@@ -24,6 +24,18 @@ export async function GET(req: NextRequest) {
   }
 }
 
+// 14 characters from an unambiguous alphabet, with a lowercase, an uppercase and a digit.
+function randomPassword(): string {
+  const lower = "abcdefghijkmnpqrstuvwxyz", upper = "ABCDEFGHJKLMNPQRSTUVWXYZ", digits = "23456789";
+  const all = lower + upper + digits;
+  const bytes = crypto.getRandomValues(new Uint32Array(14));
+  const chars = Array.from(bytes, b => all[b % all.length]);
+  chars[0] = lower[bytes[0] % lower.length];
+  chars[1] = upper[bytes[1] % upper.length];
+  chars[2] = digits[bytes[2] % digits.length];
+  return chars.sort(() => 0.5 - (crypto.getRandomValues(new Uint8Array(1))[0] / 255)).join("");
+}
+
 export async function POST(req: NextRequest) {
   try {
     // Only an admin may create users — there is no public self-registration.
@@ -35,6 +47,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { email, password, full_name, role, phone, can_delete_tasks } = body;
     const admin = getAdminClient();
+    // No password given: a random one per user (never a shared fixed default).
+    const initialPassword: string = password || randomPassword();
 
     // Check if the email already has a public.users row
     const { data: existingRow } = await admin.from("users").select("id").eq("email", email).maybeSingle();
@@ -45,7 +59,7 @@ export async function POST(req: NextRequest) {
     // Try to create in Supabase Auth
     const { data: authData, error: authError } = await admin.auth.admin.createUser({
       email,
-      password: password || "Temp123456!",
+      password: initialPassword,
       email_confirm: true, // auto-confirm — no email verification needed
     });
 
@@ -92,7 +106,7 @@ export async function POST(req: NextRequest) {
     let emailError: string | null = null;
     try {
       const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
-      const usedPassword = password || "Temp123456!";
+      const usedPassword = initialPassword;
       await sendMail({
         to: email,
         subject: "ברוכים הבאים למערכת CRM – פרטי כניסה",
