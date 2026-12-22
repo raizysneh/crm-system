@@ -29,6 +29,26 @@ export function getTimerDisplaySeconds(timer: ActiveTimer): number {
   return timer.elapsed_seconds + Math.max(0, sinceResume);
 }
 
+// ── Shutdown detection ────────────────────────────────────────────────
+// While the app is open it stamps "alive" in localStorage (shared by all tabs).
+// A gap longer than SHUTDOWN_GAP_MS means nothing was open: the computer was
+// off or asleep, or the browser was closed. Running timers then stop at the
+// last stamp instead of counting the time nobody was working.
+const ALIVE_KEY = "crm-timer-alive";
+export const HEARTBEAT_MS = 30_000;
+export const SHUTDOWN_GAP_MS = 5 * 60_000;
+
+export function readAlive(): number | null {
+  try {
+    const v = Number(localStorage.getItem(ALIVE_KEY));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch { return null; }
+}
+
+export function markAlive(at: number = Date.now()) {
+  try { localStorage.setItem(ALIVE_KEY, String(at)); } catch { /* storage unavailable */ }
+}
+
 interface TimerStore {
   timers: ActiveTimer[];
   activeTimer: ActiveTimer | null;
@@ -37,6 +57,9 @@ interface TimerStore {
   resumeTimer: (id?: string) => void;
   takeSnapshot: (id?: string) => ActiveTimer | null;
   discardTimer: (id?: string) => void;
+  /** Pauses every running timer as of `atMs`. Returns the timers as they were (for undo), or null if none was running. */
+  pauseAllAt: (atMs: number) => ActiveTimer[] | null;
+  restoreTimers: (timers: ActiveTimer[]) => void;
   tick: () => void;
 }
 
@@ -57,6 +80,7 @@ export const useTimerStore = create<TimerStore>()(
           toast.error(`כבר יש טיימר פעיל על ${data.customer_name || "הלקוח הזה"}`);
           return;
         }
+        markAlive();
         const now = new Date().toISOString();
         const t: ActiveTimer = {
           id: `t_${Date.now()}`,
@@ -80,6 +104,7 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       resumeTimer: (id) => {
+        markAlive();
         const now = new Date().toISOString();
         set(s => withActive(s.timers.map(t => {
           const isTarget = id ? t.id === id : t.id === s.timers[0]?.id;
@@ -105,6 +130,23 @@ export const useTimerStore = create<TimerStore>()(
           return withActive(s.timers.filter(t => t.id !== targetId));
         });
       },
+
+      pauseAllAt: (atMs) => {
+        const before = get().timers;
+        if (!before.some(t => !t.is_paused)) return null;
+        set(withActive(before.map(t => {
+          if (t.is_paused) return t;
+          const base = new Date(t.last_resume_time ?? t.start_time).getTime();
+          const ran = Math.floor((atMs - base) / 1000);
+          return { ...t, is_paused: true, elapsed_seconds: t.elapsed_seconds + Math.max(0, ran) };
+        })));
+        return before;
+      },
+
+      // Undo of pauseAllAt: puts back the timers it paused (those still present).
+      restoreTimers: (timers) => set(s => withActive(s.timers.map(t =>
+        timers.find(b => b.id === t.id && !b.is_paused) ?? t
+      ))),
 
       // tick is kept for backward compat but display no longer depends on it
       tick: () => {},

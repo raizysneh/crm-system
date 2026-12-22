@@ -9,6 +9,7 @@ import { supabase, authHeader } from "@/lib/supabase/client";
 import { formatDurationSeconds, cn } from "@/lib/utils";
 import { toast } from "sonner";
 import Link from "next/link";
+import { useTimerShutdownGuard } from "@/components/layout/useTimerShutdownGuard";
 
 interface Customer { id: string; company_name: string; }
 interface Task     { id: string; title: string; }
@@ -68,6 +69,7 @@ function useDraggable(initial: { x: number; y: number }) {
 
 export default function FloatingTimer() {
   const { timers, startTimer, pauseTimer, resumeTimer, takeSnapshot, discardTimer } = useTimerStore();
+  useTimerShutdownGuard();
   const { user } = useAuthStore();
   const { pos, setPos, onMouseDown } = useDraggable({ x: 16, y: 12 });
 
