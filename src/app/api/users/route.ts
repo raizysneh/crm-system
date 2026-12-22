@@ -1,14 +1,11 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError as dbErrorResponse } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { sendMail } from "@/lib/mailer";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function getAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function getAdminClient(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 export async function GET(req: NextRequest) {
@@ -16,11 +13,11 @@ export async function GET(req: NextRequest) {
     const authedUser = await getAuthedUser(req);
     if (!authedUser) return NextResponse.json({ error: "לא מחובר" }, { status: 401 });
 
-    const { data, error } = await getAdminClient().from("users").select("*").order("full_name");
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    const { data, error } = await getAdminClient(authedUser?.id).from("users").select("*").order("full_name");
+    if (error) return await dbErrorResponse(error, "api/users", 400);
     return NextResponse.json({ data });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/users");
   }
 }
 
@@ -46,7 +43,7 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { email, password, full_name, role, phone, can_delete_tasks } = body;
-    const admin = getAdminClient();
+    const admin = getAdminClient(authedUser?.id);
     // No password given: a random one per user (never a shared fixed default).
     const initialPassword: string = password || randomPassword();
 
@@ -72,14 +69,14 @@ export async function POST(req: NextRequest) {
         const { data: list } = await admin.auth.admin.listUsers({ perPage: 1000 });
         const users = (list?.users ?? []) as { id: string; email?: string }[];
         const existing = users.find(u => u.email === email);
-        if (!existing) return NextResponse.json({ error: authError.message }, { status: 400 });
+        if (!existing) return await dbErrorResponse(authError, "api/users", 400);
         authUserId = existing.id;
         // Update password if provided
         if (password) {
           await admin.auth.admin.updateUserById(authUserId, { password });
         }
       } else {
-        return NextResponse.json({ error: authError.message }, { status: 400 });
+        return await dbErrorResponse(authError, "api/users", 400);
       }
     } else {
       authUserId = authData.user.id;
@@ -99,7 +96,7 @@ export async function POST(req: NextRequest) {
     if (dbError) {
       // Only rollback if we just created the auth user (not recovered)
       if (!authError) await admin.auth.admin.deleteUser(authUserId);
-      return NextResponse.json({ error: dbError.message }, { status: 400 });
+      return await dbErrorResponse(dbError, "api/users", 400);
     }
 
     // Send welcome email with login credentials (non-fatal)
@@ -139,7 +136,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, emailError });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/users");
   }
 }
 
@@ -152,7 +149,7 @@ export async function PATCH(req: NextRequest) {
 
     const body = await req.json();
     const { id, full_name, role, phone, password, send_invite, email, status, can_delete_tasks, two_factor_enabled } = body;
-    const admin = getAdminClient();
+    const admin = getAdminClient(authedUser?.id);
 
     if (send_invite && email) {
       // Generate magic invite link
@@ -161,7 +158,7 @@ export async function PATCH(req: NextRequest) {
         email,
         options: { redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"}/login` },
       });
-      if (linkErr) return NextResponse.json({ error: linkErr.message }, { status: 400 });
+      if (linkErr) return await dbErrorResponse(linkErr, "api/users", 400);
 
       const inviteUrl = (linkData as any)?.properties?.action_link || "";
       const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
@@ -198,7 +195,7 @@ export async function PATCH(req: NextRequest) {
     if (two_factor_enabled !== undefined) updateData.two_factor_enabled = !!two_factor_enabled;
     const { error: dbError } = await admin.from("users").update(updateData).eq("id", id);
 
-    if (dbError) return NextResponse.json({ error: dbError.message }, { status: 400 });
+    if (dbError) return await dbErrorResponse(dbError, "api/users", 400);
 
     // An admin turning it on for themselves keeps the session they are using now.
     if (two_factor_enabled && id === authedUser.id && authedUser.sessionId) {
@@ -207,12 +204,12 @@ export async function PATCH(req: NextRequest) {
 
     if (password) {
       const { error } = await admin.auth.admin.updateUserById(id, { password });
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      if (error) return await dbErrorResponse(error, "api/users", 400);
     }
 
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/users");
   }
 }
 
@@ -231,14 +228,14 @@ export async function DELETE(req: NextRequest) {
     if (hard) {
       // Permanent delete — removes the auth account; public.users and any
       // owned time_entries cascade-delete with it (see schema.sql FKs).
-      const { error } = await getAdminClient().auth.admin.deleteUser(id);
-      if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+      const { error } = await getAdminClient(authedUser?.id).auth.admin.deleteUser(id);
+      if (error) return await dbErrorResponse(error, "api/users", 400);
       return NextResponse.json({ ok: true });
     }
 
-    await getAdminClient().from("users").update({ status: "inactive" }).eq("id", id);
+    await getAdminClient(authedUser?.id).from("users").update({ status: "inactive" }).eq("id", id);
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/users");
   }
 }

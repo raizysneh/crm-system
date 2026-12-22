@@ -13,6 +13,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { Customer } from "@/types";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 
 const schema = z.object({
   company_name: z.string().min(1, "שם חברה נדרש"),
@@ -95,7 +96,7 @@ export default function ClientFormDialog({ client, onClose, onSave }: Props) {
       onSave();
       onClose();
     } catch (error: any) {
-      toast.error(error.message || "שגיאה בשמירה");
+      toast.error(userMessage(error, "השמירה נכשלה"));
     } finally {
       setLoading(false);
     }

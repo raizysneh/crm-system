@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function getAdminClient() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function getAdminClient(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 export async function POST(req: NextRequest) {
@@ -21,7 +18,7 @@ export async function POST(req: NextRequest) {
     if (!conversation_id || !content)
       return NextResponse.json({ error: "חסרים שדות חובה" }, { status: 400 });
 
-    const admin = getAdminClient();
+    const admin = getAdminClient(authedUser?.id);
     // DB only allows 'text' / 'voice' / 'file' — store gif/image as "text" with __IMG__ prefix
     const safeType = (message_type === "gif" || message_type === "image") ? "text" : (message_type || "text");
     const safeContent = (message_type === "gif" || message_type === "image") ? `__IMG__${content}` : content;
@@ -52,14 +49,14 @@ export async function POST(req: NextRequest) {
       .select("*, sender:users(id, full_name, avatar_url)")
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return await dbError(error, "api/chat-messages", 500);
 
     // Bump conversation updated_at
     await admin.from("chat_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation_id);
 
     return NextResponse.json(data);
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/chat-messages");
   }
 }
 
@@ -73,7 +70,7 @@ export async function PATCH(req: NextRequest) {
     const { id, content, is_pinned } = body;
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const admin = getAdminClient();
+    const admin = getAdminClient(authedUser?.id);
 
     // Editing content is limited to the message's own sender; pinning (is_pinned-only
     // calls) is a moderation action anyone in the conversation can do.
@@ -91,7 +88,7 @@ export async function PATCH(req: NextRequest) {
       if (error) {
         // Column may not exist — try without it
         const { error: e2 } = await admin.from("chat_messages").update(update).eq("id", id);
-        if (e2) return NextResponse.json({ error: e2.message }, { status: 400 });
+        if (e2) return await dbError(e2, "api/chat-messages", 400);
       }
     }
 
@@ -103,7 +100,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/chat-messages");
   }
 }
 
@@ -117,7 +114,7 @@ export async function DELETE(req: NextRequest) {
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const admin = getAdminClient();
+    const admin = getAdminClient(authedUser?.id);
     if (authedUser.role !== "admin") {
       const { data: existing } = await admin.from("chat_messages").select("sender_id").eq("id", id).single();
       if (!existing || existing.sender_id !== authedUser.id) {
@@ -126,9 +123,9 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { error } = await admin.from("chat_messages").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/chat-messages", 400);
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/chat-messages");
   }
 }

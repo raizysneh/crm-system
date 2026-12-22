@@ -16,6 +16,7 @@ import { ChatConversation, ChatMessage, User } from "@/types";
 import { useAuthStore } from "@/store/authStore";
 import { useChatStore } from "@/store/chatStore";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { formatTime, cn } from "@/lib/utils";
 
 const QUICK_EMOJIS = ["👍","❤️","😂","😮","😢","🙏","🔥","💯","✅","🎉"];
@@ -420,7 +421,7 @@ export default function ChatPage() {
       await handleSendGif(json.url);
       toast.success("GIF נשלח ונשמר! 🎉", { id: toastId });
     } catch (err: any) {
-      toast.error(`שגיאה: ${err.message}`, { id: toastId });
+      toast.error(userMessage(err), { id: toastId });
     }
     if (gifFileRef.current) gifFileRef.current.value = "";
   };
@@ -460,7 +461,7 @@ export default function ChatPage() {
       setMessages(prev => prev.some(m => m.id === inserted.id) ? prev : [...prev, inserted]);
       toast.success("הקובץ נשלח", { id: toastId });
     } catch (err: any) {
-      toast.error(`שגיאה: ${err.message}`, { id: toastId });
+      toast.error(userMessage(err), { id: toastId });
     }
     if (fileAttachRef.current) fileAttachRef.current.value = "";
   };
@@ -588,7 +589,7 @@ export default function ChatPage() {
     const blob = new Blob(audioChunksRef.current, { type: mimeUsed });
     const path = `voice/${activeConv.id}/${Date.now()}.${ext}`;
     const { error: uploadErr } = await supabase.storage.from("attachments").upload(path, blob);
-    if (uploadErr) { toast.error(`שגיאה בהעלאה: ${uploadErr.message}`); return; }
+    if (uploadErr) { toast.error(userMessage(uploadErr, "ההעלאה נכשלה")); return; }
     const { data: { publicUrl } } = supabase.storage.from("attachments").getPublicUrl(path);
     const replyToId = replyTo?.id || null;
     setReplyTo(null);
@@ -1264,7 +1265,7 @@ export default function ChatPage() {
                                   const url = g.media_formats?.gif?.url || g.media_formats?.tinygif?.url;
                                   if (!url) return null;
                                   return (
-                                    <button key={g.id} onClick={() => handleSendGif(url).catch(e => toast.error(e.message))}
+                                    <button key={g.id} onClick={() => handleSendGif(url).catch(e => toast.error(userMessage(e)))}
                                       className="rounded-lg overflow-hidden hover:ring-2 hover:ring-[#4F7A5F] transition-all aspect-square bg-[#EFECE4]">
                                       <img src={g.media_formats?.tinygif?.url || url} alt={g.title} className="w-full h-full object-cover" loading="lazy" />
                                     </button>
@@ -1294,7 +1295,7 @@ export default function ChatPage() {
                           ) : (
                             <div className="grid grid-cols-4 gap-1.5">
                               {savedGifs.map((url, i) => (
-                                <button key={i} onClick={() => handleSendGif(url).catch(e => toast.error(e.message))}
+                                <button key={i} onClick={() => handleSendGif(url).catch(e => toast.error(userMessage(e)))}
                                   className="rounded-lg overflow-hidden hover:ring-2 hover:ring-[#4F7A5F] transition-all aspect-square bg-[#EFECE4]">
                                   <img src={url} alt="GIF שמור" className="w-full h-full object-cover" loading="lazy" />
                                 </button>

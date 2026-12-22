@@ -1,16 +1,13 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser, AuthedUser } from "@/lib/supabase/authServer";
 import { israelDateString } from "@/lib/utils";
 import { sendMail } from "@/lib/mailer";
 import { makeDeletionToken } from "@/lib/taskDeletionToken";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // Employees may only touch tasks they created or are assigned to; admins get full access.
@@ -32,7 +29,7 @@ export async function GET(req: NextRequest) {
     const custId     = searchParams.get("customer_id");
     const hideFuture = searchParams.get("hide_future") === "true";
 
-    let q = admin()
+    let q = admin(authedUser?.id)
       .from("tasks")
       .select(`*, customer:customers(id,company_name,logo_url), project:projects(id,name), assigned_user:users!assigned_user_id(id,full_name), subtasks(id,completed)`)
       .order("created_at", { ascending: false });
@@ -51,10 +48,10 @@ export async function GET(req: NextRequest) {
     }
 
     const { data, error } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/tasks", 400);
     return NextResponse.json({ data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/tasks");
   }
 }
 
@@ -68,24 +65,24 @@ export async function POST(req: NextRequest) {
     // Never trust a client-supplied creator — always the verified caller.
     taskData.created_by = authedUser.id;
 
-    const { data: task, error } = await admin()
+    const { data: task, error } = await admin(authedUser?.id)
       .from("tasks")
       .insert(taskData)
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/tasks", 400);
 
     if (subtasks?.length) {
       const rows = subtasks
         .filter((s: any) => s.title?.trim())
         .map((s: any, i: number) => ({ task_id: task.id, title: s.title, completed: false, sort_order: i }));
-      if (rows.length > 0) await admin().from("subtasks").insert(rows);
+      if (rows.length > 0) await admin(authedUser?.id).from("subtasks").insert(rows);
     }
 
     return NextResponse.json({ data: task });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/tasks");
   }
 }
 
@@ -98,14 +95,14 @@ export async function PATCH(req: NextRequest) {
     const { id, ...taskData } = body;
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     if (!(await canTouchTask(db, id, authedUser))) return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
 
     // Postponing/changing the due date should trigger a fresh reminder on the new date.
     if ("due_date" in taskData) taskData.due_reminder_sent_at = null;
 
     const { error } = await db.from("tasks").update(taskData).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/tasks", 400);
 
     // Notify every admin when an employee requests a task be deleted
     if (taskData.pending_deletion === true) {
@@ -215,7 +212,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/tasks");
   }
 }
 
@@ -275,15 +272,15 @@ export async function DELETE(req: NextRequest) {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
-    const db = admin();
+    const db = admin(authedUser?.id);
     if (!(await canTouchTask(db, id, authedUser))) return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
     // Delete subtasks first
     await db.from("subtasks").delete().eq("task_id", id);
     await db.from("time_entries").update({ task_id: null }).eq("task_id", id);
     const { error } = await db.from("tasks").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/tasks", 400);
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/tasks");
   }
 }

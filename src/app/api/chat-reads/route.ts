@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // POST — mark all messages in a conversation as read for the caller
@@ -22,7 +19,7 @@ export async function POST(req: NextRequest) {
     const user_id = authedUser.id;
 
     // Get all message IDs in this conversation (not sent by this user)
-    const { data: msgs } = await admin()
+    const { data: msgs } = await admin(authedUser?.id)
       .from("chat_messages")
       .select("id")
       .eq("conversation_id", conversation_id)
@@ -31,7 +28,7 @@ export async function POST(req: NextRequest) {
     if (!msgs?.length) return NextResponse.json({ ok: true });
 
     // Upsert read records (ignore duplicates)
-    const { error: upsertErr } = await admin()
+    const { error: upsertErr } = await admin(authedUser?.id)
       .from("chat_message_reads")
       .upsert(
         msgs.map(m => ({ message_id: m.id, user_id })),
@@ -39,12 +36,12 @@ export async function POST(req: NextRequest) {
       );
     if (upsertErr) {
       console.error("[chat-reads] upsert failed:", upsertErr.message);
-      return NextResponse.json({ error: upsertErr.message }, { status: 500 });
+      return await dbError(upsertErr, "api/chat-reads", 500);
     }
 
     return NextResponse.json({ ok: true, marked: msgs.length });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/chat-reads");
   }
 }
 
@@ -59,14 +56,14 @@ export async function GET(req: NextRequest) {
     if (!ids) return NextResponse.json({ data: [] });
 
     const messageIds = ids.split(",").filter(Boolean);
-    const { data, error } = await admin()
+    const { data, error } = await admin(authedUser?.id)
       .from("chat_message_reads")
       .select("message_id, user_id")
       .in("message_id", messageIds);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/chat-reads", 400);
     return NextResponse.json({ data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/chat-reads");
   }
 }

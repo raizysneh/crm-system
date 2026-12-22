@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
 import { sendMail } from "@/lib/mailer";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
@@ -21,6 +22,6 @@ export async function POST(req: NextRequest) {
     await sendMail({ to, subject, html });
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/send-email");
   }
 }

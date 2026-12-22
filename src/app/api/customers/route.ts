@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 async function requireAdmin(req: NextRequest) {
@@ -29,7 +26,7 @@ export async function POST(req: NextRequest) {
       .select()
       .single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/customers", 400);
 
     if (phones?.length) {
       const validPhones = phones.filter((p: any) => p.phone?.trim());
@@ -42,7 +39,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ data: customer });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/customers");
   }
 }
 
@@ -55,7 +52,7 @@ export async function PATCH(req: NextRequest) {
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
     const { error } = await admin().from("customers").update(customerData).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/customers", 400);
 
     // Replace phones
     if (phones !== undefined) {
@@ -70,7 +67,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/customers");
   }
 }
 
@@ -83,10 +80,10 @@ export async function DELETE(req: NextRequest) {
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
     const { error } = await admin().from("customers").update({ status: "inactive" }).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/customers", 400);
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/customers");
   }
 }

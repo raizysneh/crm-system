@@ -15,6 +15,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 
 interface Doc {
   id: string;
@@ -120,7 +121,7 @@ export default function PortalDocumentsPage() {
       setFile(null);
       loadDocs(customerId);
     } catch (err: any) {
-      toast.error(err.message || "שגיאה בהעלאה");
+      toast.error(userMessage(err, "ההעלאה נכשלה"));
     } finally {
       setUploading(false);
     }

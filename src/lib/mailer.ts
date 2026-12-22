@@ -9,11 +9,36 @@ export const FROM_EMAIL =
   process.env.SMTP_USER ||
   "onboarding@resend.dev"; // Resend sandbox sender (works without domain verification)
 
-export async function sendMail(opts: {
+interface MailOptions {
   to: string | string[];
   subject: string;
   html: string;
-}) {
+}
+
+/**
+ * Sends an email. A failure is recorded in the error log (without the email's
+ * content) and then thrown, so the caller still decides what to do.
+ * skipErrorLog is for the error logger's own alert emails (no loops).
+ */
+export async function sendMail(opts: MailOptions, meta: { skipErrorLog?: boolean } = {}) {
+  try {
+    await deliver(opts);
+  } catch (err) {
+    if (!meta.skipErrorLog) {
+      // Loaded lazily: errors.ts itself sends mail through this module.
+      const { logError } = await import("@/lib/errors");
+      await logError({
+        source: "mail",
+        error: err,
+        severity: "error",
+        context: { recipients: Array.isArray(opts.to) ? opts.to.length : 1 },
+      });
+    }
+    throw err;
+  }
+}
+
+async function deliver(opts: MailOptions) {
   const toList = Array.isArray(opts.to) ? opts.to : [opts.to];
 
   // ── Resend (preferred) ──────────────────────────────────────

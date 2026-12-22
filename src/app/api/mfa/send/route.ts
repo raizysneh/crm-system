@@ -1,16 +1,13 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { randomInt } from "crypto";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 import { sendMail } from "@/lib/mailer";
 import { hashMfaCode, MFA_CODE_TTL_MS, MFA_RESEND_WAIT_MS } from "@/lib/mfa";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // Emails a 6-digit login code for the caller's current session.
@@ -20,7 +17,7 @@ export async function POST(req: NextRequest) {
     if (!user) return NextResponse.json({ error: "לא מחובר" }, { status: 401 });
     if (!user.mfaPending || !user.sessionId) return NextResponse.json({ ok: true, alreadyVerified: true });
 
-    const db = admin();
+    const db = admin(user?.id);
     const { data: existing } = await db
       .from("mfa_email_codes").select("sent_at").eq("session_id", user.sessionId).maybeSingle();
     if (existing && Date.now() - new Date(existing.sent_at).getTime() < MFA_RESEND_WAIT_MS) {
@@ -36,7 +33,7 @@ export async function POST(req: NextRequest) {
       attempts: 0,
       sent_at: new Date().toISOString(),
     });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return await dbError(error, "api/mfa/send", 500);
 
     await sendMail({
       to: user.email,
@@ -51,8 +48,7 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ ok: true });
-  } catch (e: any) {
-    console.error("[API mfa/send]", e);
-    return NextResponse.json({ error: "שליחת הקוד נכשלה" }, { status: 500 });
+  } catch (e) {
+    return apiError(e, "api/mfa/send");
   }
 }

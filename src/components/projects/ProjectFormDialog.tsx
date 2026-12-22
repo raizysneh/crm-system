@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/lib/supabase/client";
 import { Customer, Project } from "@/types";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { useAuthStore } from "@/store/authStore";
 
 const schema = z.object({
@@ -77,7 +78,7 @@ export default function ProjectFormDialog({ project, clients, onClose, onSave }:
       onSave();
       onClose();
     } catch (error: any) {
-      toast.error(error.message || "שגיאה בשמירה");
+      toast.error(userMessage(error, "השמירה נכשלה"));
     } finally {
       setLoading(false);
     }

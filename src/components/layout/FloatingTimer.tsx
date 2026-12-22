@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/authStore";
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { formatDurationSeconds, cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import Link from "next/link";
 import { useTimerShutdownGuard } from "@/components/layout/useTimerShutdownGuard";
 
@@ -151,7 +152,7 @@ export default function FloatingTimer() {
       setSaving(true);
       saveTimeEntry({ userId: user.id, snapshot: snap }).then(err => {
         setSaving(false);
-        if (err) toast.error(`שגיאה בשמירה: ${err}`);
+        if (err) toast.error(userMessage(err, "שמירת הזמן נכשלה"));
         else toast.success("הטיימר נשמר");
       });
     } else {
@@ -169,7 +170,7 @@ export default function FloatingTimer() {
       notes: stopState.notes,
     });
     setSaving(false);
-    if (err) toast.error(`שגיאה בשמירה: ${err}`);
+    if (err) toast.error(userMessage(err, "שמירת הזמן נכשלה"));
     else { setStopState(null); toast.success("הטיימר נשמר"); }
   };
 
@@ -309,7 +310,7 @@ export default function FloatingTimer() {
       render();
       const iv = setInterval(render, 1000);
       pip.addEventListener("pagehide", () => clearInterval(iv));
-    } catch(e:any) { toast.error(`שגיאת PiP: ${e.message}`); }
+    } catch(e:any) { toast.error("לא ניתן לפתוח את החלון הצף בדפדפן הזה"); }
   };
 
   // ── No timers ────────────────────────────────────────────────────────────────

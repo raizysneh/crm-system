@@ -42,3 +42,6 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# The example file has no real values and should be committed
+!.env.example

@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // Only these storage buckets may be written through this route.
@@ -49,7 +46,7 @@ export async function POST(req: NextRequest) {
     if (!path) return NextResponse.json({ error: "נתיב קובץ לא תקין" }, { status: 400 });
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const sb = admin();
+    const sb = admin(authedUser?.id);
 
     // Create an allowed bucket on first use.
     const { data: buckets } = await sb.storage.listBuckets();
@@ -64,11 +61,11 @@ export async function POST(req: NextRequest) {
       contentType: file.type || "application/octet-stream",
       upsert: false,
     });
-    if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    if (error) return await dbError(error, "api/upload", 500);
 
     const { data: urlData } = sb.storage.from(bucket).getPublicUrl(path);
     return NextResponse.json({ url: urlData.publicUrl });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "שגיאה" }, { status: 500 });
+    return apiError(e, "api/upload");
   }
 }

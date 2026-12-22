@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { Customer, User, Task, Project, Subtask } from "@/types";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { useAuthStore } from "@/store/authStore";
 
 const DAYS_HE = [
@@ -213,7 +214,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
       onSave();
       onClose();
     } catch (error: any) {
-      toast.error(error.message || "שגיאה בשמירה");
+      toast.error(userMessage(error, "השמירה נכשלה"));
     } finally {
       setLoading(false);
     }

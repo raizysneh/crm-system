@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { useAuthStore } from "@/store/authStore";
 import { cn } from "@/lib/utils";
 
@@ -117,7 +118,7 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
       toast.success(meeting ? "הפגישה עודכנה" : "הפגישה נוצרה");
       onSave();
     } catch (e: any) {
-      toast.error(e.message || "שגיאה בשמירה");
+      toast.error(userMessage(e, "השמירה נכשלה"));
     } finally {
       setSaving(false);
     }

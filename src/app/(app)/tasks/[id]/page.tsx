@@ -14,6 +14,7 @@ import { supabase, authHeader } from "@/lib/supabase/client";
 import { Task, Subtask, TimeEntry, Customer, User } from "@/types";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { formatDateTime, formatHours, getStatusLabel, getStatusColor, getPriorityColor } from "@/lib/utils";
 import { useTimerStore } from "@/store/timerStore";
 import Link from "next/link";
@@ -180,7 +181,7 @@ export default function TaskDetailPage() {
       setAttachments(prev => [row as Attachment, ...prev]);
       toast.success("הקובץ הועלה בהצלחה");
     } catch (err: any) {
-      toast.error("שגיאה בהעלאת הקובץ: " + err.message);
+      toast.error(userMessage(err, "העלאת הקובץ נכשלה"));
     } finally {
       setUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = "";

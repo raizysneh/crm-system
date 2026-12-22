@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // GET /api/portal?user_id=xxx
@@ -25,7 +22,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
     }
 
-    const db = admin();
+    const db = admin(authedUser?.id);
 
     // Get the user to find their email
     const { data: user, error: userErr } = await db.from("users").select("*").eq("id", userId).single();
@@ -86,6 +83,6 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ customer, projects: augmentedProjects, tasks: augmentedTasks });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/portal");
   }
 }

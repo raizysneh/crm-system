@@ -12,6 +12,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTimerStore } from "@/store/timerStore";
 import { useReportsFilterStore } from "@/store/reportsFilterStore";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn, israelDateString, israelDayStartISO, israelDayEndISO, israelMonthRange, addDaysToDate } from "@/lib/utils";
 import * as XLSX from "xlsx";
 
@@ -309,7 +310,7 @@ export default function ReportsPage() {
         supabase.from("customers").select("id,company_name").eq("status","active"),
         user.role==="admin" ? supabase.from("users").select("id,full_name").neq("role","client") : Promise.resolve({data:[]}),
       ]);
-      if(er.error){ toast.error(`שגיאת דוחות: ${er.error}`); setEntries([]); }
+      if(er.error){ toast.error(userMessage(er.error)); setEntries([]); }
       else {
         let rows: Entry[] = er.data || [];
         // Safety net: client-side filter by user_id (direct UUID on the entry, always reliable)
@@ -323,7 +324,7 @@ export default function ReportsPage() {
       }
       setClients(cr.data||[]);
       setEmployees(ur.data||[]);
-    } catch(e:any){ toast.error(`שגיאה: ${e.message}`); }
+    } catch(e:any){ toast.error(userMessage(e)); }
     finally{ setLoading(false); }
   };
 

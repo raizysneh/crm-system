@@ -11,7 +11,8 @@ import { Badge } from "@/components/ui/badge";
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
 import { useRouter } from "next/navigation";
-import { formatDate, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 
 interface AuditEntry {
   id: string;
@@ -21,6 +22,9 @@ interface AuditEntry {
   entity_id?: string;
   old_value?: any;
   new_value?: any;
+  severity?: "info" | "warning" | "error" | "critical";
+  source?: string | null;
+  message?: string | null;
   created_at: string;
   user?: { id: string; full_name: string; email: string };
 }
@@ -29,12 +33,40 @@ const ACTION_LABELS: Record<string, string> = {
   create: "יצירה", update: "עדכון", delete: "מחיקה",
   login: "כניסה", logout: "יציאה", status_change: "שינוי סטטוס",
   assign: "הקצאה", complete: "השלמה", approve: "אישור", reject: "דחייה",
+  error: "תקלה", cron_run: "ריצה מתוזמנת",
 };
+
+const SEVERITY_LABELS: Record<string, string> = {
+  warning: "אזהרה", error: "תקלה", critical: "תקלה חמורה",
+};
+const SEVERITY_COLORS: Record<string, string> = {
+  warning:  "bg-amber-100 text-amber-700",
+  error:    "bg-red-100 text-red-700",
+  critical: "bg-red-600 text-white",
+};
+
+// Column names -> Hebrew, for the before/after table.
+const FIELD_LABELS: Record<string, string> = {
+  title: "כותרת", name: "שם", company_name: "שם החברה", full_name: "שם מלא", contact_name: "איש קשר",
+  email: "מייל", phone: "טלפון", status: "סטטוס", priority: "עדיפות", role: "תפקיד",
+  description: "תיאור", notes: "הערות", due_date: "תאריך יעד", start_date: "תאריך התחלה",
+  assigned_user_id: "אחראי", customer_id: "לקוח", project_id: "פרויקט", task_id: "משימה", user_id: "עובד",
+  start_time: "התחלה", end_time: "סיום", duration: "משך (שניות)", monthly_hours: "שעות חודשיות",
+  renewal_day: "יום חידוש", is_recurring: "חוזרת", pending_deletion: "ממתינה למחיקה",
+  can_delete_tasks: "הרשאת מחיקה", two_factor_enabled: "אימות דו-שלבי",
+};
+
+const entityTitle = (e: AuditEntry) => {
+  const v = e.new_value || e.old_value || {};
+  return v.title || v.name || v.company_name || v.full_name || "";
+};
+
+const ALL = "all";
 
 const ENTITY_LABELS: Record<string, string> = {
   task: "משימה", project: "פרויקט", customer: "לקוח", user: "משתמש",
   time_entry: "שעות עבודה", attendance: "נוכחות", document: "מסמך",
-  meeting: "פגישה", chat_message: "הודעת צאט",
+  meeting: "פגישה", chat_message: "הודעת צאט", system: "מערכת",
 };
 
 const ACTION_COLORS: Record<string, string> = {
@@ -61,8 +93,9 @@ export default function AuditPage() {
   const [expanded, setExpanded] = useState<string | null>(null);
 
   const [filters, setFilters] = useState({
-    user_id:     "",
-    entity_type: "",
+    user_id:     ALL,
+    entity_type: ALL,
+    action:      ALL,
     from:        "",
     to:          "",
   });
@@ -82,16 +115,23 @@ export default function AuditPage() {
   const load = async () => {
     setLoading(true);
     const params = new URLSearchParams({ page: String(page), limit: String(LIMIT) });
-    if (filters.user_id)     params.set("user_id",     filters.user_id);
-    if (filters.entity_type) params.set("entity_type", filters.entity_type);
+    if (filters.user_id !== ALL)     params.set("user_id",     filters.user_id);
+    if (filters.entity_type !== ALL) params.set("entity_type", filters.entity_type);
+    if (filters.action !== ALL)      params.set("action",      filters.action);
     if (filters.from)        params.set("from",        filters.from);
     if (filters.to)          params.set("to",          filters.to);
 
-    const res  = await fetch(`/api/audit?${params}`, { headers: await authHeader() });
-    const json = await res.json();
-    setEntries(json.data || []);
-    setTotal(json.total || 0);
-    setLoading(false);
+    try {
+      const res  = await fetch(`/api/audit?${params}`, { headers: await authHeader() });
+      const json = await res.json();
+      if (!res.ok) toast.error(json.error || "טעינת היומן נכשלה");
+      setEntries(json.data || []);
+      setTotal(json.total || 0);
+    } catch {
+      toast.error("אין כרגע חיבור לשרת. נסו שוב בעוד רגע.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const totalPages = Math.ceil(total / LIMIT);
@@ -121,7 +161,7 @@ export default function AuditPage() {
         <tbody>
           {changes.map(c => (
             <tr key={c.key}>
-              <td className="px-3 py-1.5 border border-[#E6E1D6] font-medium text-[#3A433C]">{c.key}</td>
+              <td className="px-3 py-1.5 border border-[#E6E1D6] font-medium text-[#3A433C]">{FIELD_LABELS[c.key] || c.key}</td>
               <td className="px-3 py-1.5 border border-[#E6E1D6] text-red-600 bg-red-50">
                 {c.old === null || c.old === undefined ? "—" : String(c.old)}
               </td>
@@ -143,19 +183,26 @@ export default function AuditPage() {
         {/* Filters */}
         <Card>
           <CardContent className="p-4">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
               <Select value={filters.user_id} onValueChange={v => { setFilters(f => ({ ...f, user_id: v })); setPage(1); }}>
                 <SelectTrigger><SelectValue placeholder="כל המשתמשים" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">כל המשתמשים</SelectItem>
+                  <SelectItem value={ALL}>כל המשתמשים</SelectItem>
                   {users.map(u => <SelectItem key={u.id} value={u.id}>{u.full_name}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Select value={filters.entity_type} onValueChange={v => { setFilters(f => ({ ...f, entity_type: v })); setPage(1); }}>
                 <SelectTrigger><SelectValue placeholder="כל הסוגים" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">כל הסוגים</SelectItem>
+                  <SelectItem value={ALL}>כל הסוגים</SelectItem>
                   {Object.entries(ENTITY_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <Select value={filters.action} onValueChange={v => { setFilters(f => ({ ...f, action: v })); setPage(1); }}>
+                <SelectTrigger><SelectValue placeholder="כל הפעולות" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>כל הפעולות</SelectItem>
+                  {["create", "update", "delete", "error", "cron_run"].map(k => <SelectItem key={k} value={k}>{ACTION_LABELS[k]}</SelectItem>)}
                 </SelectContent>
               </Select>
               <Input type="date" value={filters.from}
@@ -218,32 +265,43 @@ export default function AuditPage() {
                       <span className="text-xs text-[#6B7268]">
                         {ENTITY_LABELS[entry.entity_type] || entry.entity_type}
                       </span>
+                      {entry.severity && SEVERITY_LABELS[entry.severity] && (
+                        <span className={cn("text-xs px-2 py-0.5 rounded-full font-medium", SEVERITY_COLORS[entry.severity])}>
+                          {SEVERITY_LABELS[entry.severity]}
+                        </span>
+                      )}
+                      {entry.source && entry.action !== "create" && entry.action !== "update" && entry.action !== "delete" && (
+                        <span className="text-xs text-[#9A9F94] font-mono" dir="ltr">{entry.source}</span>
+                      )}
                       {entry.entity_id && (
                         <span className="text-xs text-[#9A9F94] font-mono">
                           #{entry.entity_id.slice(0, 8)}
                         </span>
                       )}
                     </div>
-                    {(entry.new_value?.title || entry.old_value?.title) && (
-                      <p className="text-xs text-[#6B7268] mt-0.5 truncate">
-                        {entry.new_value?.title || entry.old_value?.title}
-                      </p>
-                    )}
+                    {entry.message ? (
+                      <p className="text-xs text-[#6B7268] mt-0.5 truncate">{entry.message}</p>
+                    ) : entityTitle(entry) ? (
+                      <p className="text-xs text-[#6B7268] mt-0.5 truncate">{entityTitle(entry)}</p>
+                    ) : null}
                   </div>
 
                   <div className="text-left shrink-0">
                     <p className="text-xs text-[#9A9F94]">
-                      {new Date(entry.created_at).toLocaleDateString("he-IL")}
+                      {new Date(entry.created_at).toLocaleDateString("he-IL", { timeZone: "Asia/Jerusalem" })}
                     </p>
                     <p className="text-xs text-[#9A9F94]">
-                      {new Date(entry.created_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })}
+                      {new Date(entry.created_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" })}
                     </p>
                   </div>
                 </div>
 
                 {/* Expanded diff */}
-                {expanded === entry.id && (entry.old_value || entry.new_value) && (
+                {expanded === entry.id && (entry.old_value || entry.new_value || entry.message) && (
                   <div className="px-4 pb-4 border-t border-[#EFECE4] pt-3">
+                    {entry.message && (
+                      <p className="text-xs text-[#3A433C] bg-[#F5F5F0] p-3 rounded-lg whitespace-pre-wrap break-words" dir="auto">{entry.message}</p>
+                    )}
                     {renderDiff(entry)}
                     {!entry.old_value && entry.new_value && (
                       <pre className="text-xs bg-[#F5F5F0] p-3 rounded-lg overflow-auto max-h-40">

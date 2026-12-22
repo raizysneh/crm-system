@@ -1,5 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { sendMail } from "@/lib/mailer";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
@@ -8,12 +9,8 @@ async function requireStaff(req: NextRequest) {
   return authedUser && authedUser.role !== "client" ? authedUser : null;
 }
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 function formatDateTime(iso: string) {
@@ -33,7 +30,7 @@ async function sendMeetingInvite(
       return;
     }
 
-    const sb = admin();
+    const sb = admin(createdById);
 
     // Fetch meeting basic info + customer
     const { data: meeting, error: mErr } = await sb
@@ -122,7 +119,7 @@ export async function GET(req: NextRequest) {
     if (to)   q = q.lte("start_time", to);
 
     const { data, error } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/meetings", 400);
 
     // Also fetch recurring meetings that started before 'from' (may have future instances in range)
     let extra: any[] = [];
@@ -151,7 +148,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ data: result });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/meetings");
   }
 }
 
@@ -189,7 +186,7 @@ export async function POST(req: NextRequest) {
 
     const { data, error } = await admin().from("meetings").insert(insertData).select().single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/meetings", 400);
 
     if (participant_ids?.length && data) {
       await admin().from("meeting_participants").insert(
@@ -203,7 +200,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ data });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/meetings");
   }
 }
 
@@ -218,7 +215,7 @@ export async function PATCH(req: NextRequest) {
     const { data: existing } = await admin().from("meetings").select("created_by").eq("id", id).single();
 
     const { error } = await admin().from("meetings").update(fields).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/meetings", 400);
 
     if (participant_ids) {
       await admin().from("meeting_participants").delete().eq("meeting_id", id);
@@ -235,7 +232,7 @@ export async function PATCH(req: NextRequest) {
 
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/meetings");
   }
 }
 
@@ -249,9 +246,9 @@ export async function DELETE(req: NextRequest) {
 
     await admin().from("meeting_participants").delete().eq("meeting_id", id);
     const { error } = await admin().from("meetings").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/meetings", 400);
     return NextResponse.json({ ok: true });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message }, { status: 500 });
+    return await apiError(err, "api/meetings");
   }
 }

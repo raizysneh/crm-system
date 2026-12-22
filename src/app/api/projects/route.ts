@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // DELETE /api/projects?id=...  (admins only)
@@ -24,7 +21,7 @@ export async function DELETE(req: NextRequest) {
     const id = new URL(req.url).searchParams.get("id");
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     const { data: project } = await db
       .from("projects")
       .select("id, name, customer_id, status")
@@ -33,19 +30,11 @@ export async function DELETE(req: NextRequest) {
     if (!project) return NextResponse.json({ error: "הפרויקט לא נמצא" }, { status: 404 });
 
     const { error } = await db.from("projects").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/projects", 400);
 
-    // Audit trail (best effort: a logging failure must not undo a finished delete).
-    await db.from("audit_logs").insert({
-      user_id: authedUser.id,
-      action: "delete",
-      entity_type: "project",
-      entity_id: id,
-      old_value: project,
-    });
-
+    // The delete is recorded in the audit log by the database trigger (migration_007).
     return NextResponse.json({ ok: true });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : "שגיאה" }, { status: 500 });
+    return apiError(e, "api/projects");
   }
 }

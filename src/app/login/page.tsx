@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 
 // Fetches the user's profile and puts it in the store ourselves, synchronously
 // before navigating — Providers.tsx's onAuthStateChange listener also does this,
@@ -117,7 +118,7 @@ export default function LoginPage() {
       });
 
       if (error) {
-        toast.error(error.message.includes("Invalid login") ? "כתובת מייל או סיסמה שגויים" : error.message);
+        toast.error(error.message.includes("Invalid login") ? "כתובת מייל או סיסמה שגויים" : userMessage(error));
         return;
       }
 

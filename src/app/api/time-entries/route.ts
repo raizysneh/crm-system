@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 export async function POST(req: NextRequest) {
@@ -20,7 +17,7 @@ export async function POST(req: NextRequest) {
 
     if (!start_time) return NextResponse.json({ error: "חסר start_time" }, { status: 400 });
 
-    const { data, error } = await admin()
+    const { data, error } = await admin(authedUser?.id)
       .from("time_entries")
       .insert({
         user_id: authedUser.id, // always the caller — never trust a client-supplied user_id
@@ -37,13 +34,13 @@ export async function POST(req: NextRequest) {
 
     if (error) {
       console.error("[API time-entries] insert error:", error);
-      return NextResponse.json({ error: error.message }, { status: 400 });
+      return await dbError(error, "api/time-entries", 400);
     }
 
     return NextResponse.json({ id: data.id });
   } catch (e: any) {
     console.error("[API time-entries] exception:", e);
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/time-entries");
   }
 }
 
@@ -62,7 +59,7 @@ export async function GET(req: NextRequest) {
     const requestedUserId = searchParams.get("user_id");
     const userId = authedUser.role === "admin" ? requestedUserId : authedUser.id;
 
-    let q = admin()
+    let q = admin(authedUser?.id)
       .from("time_entries")
       .select("*, customer:customers(id,company_name), task:tasks(id,title), project:projects(id,name), user:users!user_id(id,full_name)")
       .order("start_time", { ascending: false });
@@ -73,10 +70,10 @@ export async function GET(req: NextRequest) {
     if (custId) q = q.eq("customer_id", custId);
 
     const { data, error } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/time-entries", 400);
     return NextResponse.json({ data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/time-entries");
   }
 }
 
@@ -89,7 +86,7 @@ export async function DELETE(req: NextRequest) {
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     if (authedUser.role !== "admin") {
       const { data: existing } = await db.from("time_entries").select("user_id").eq("id", id).single();
       if (!existing || existing.user_id !== authedUser.id) {
@@ -98,11 +95,11 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { error } = await db.from("time_entries").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/time-entries", 400);
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/time-entries");
   }
 }
 
@@ -115,7 +112,7 @@ export async function PATCH(req: NextRequest) {
     const { id, customer_id, task_id, notes, start_time, end_time, duration } = body;
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     if (authedUser.role !== "admin") {
       const { data: existing } = await db.from("time_entries").select("user_id").eq("id", id).single();
       if (!existing || existing.user_id !== authedUser.id) {
@@ -132,9 +129,9 @@ export async function PATCH(req: NextRequest) {
       duration,
     }).eq("id", id);
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/time-entries", 400);
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/time-entries");
   }
 }

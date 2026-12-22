@@ -1,14 +1,11 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { sendMail } from "@/lib/mailer";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 export async function POST(req: NextRequest) {
@@ -23,7 +20,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ ok: true, skipped: true });
     }
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     const { data: task, error } = await db
       .from("tasks")
       .select("*, customer:customers(company_name,email), assignee:users!assigned_user_id(full_name,email)")
@@ -85,6 +82,6 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, sent_to: sentTo });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/task-notify");
   }
 }

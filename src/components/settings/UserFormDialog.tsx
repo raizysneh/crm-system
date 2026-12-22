@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { User } from "@/types";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { authHeader } from "@/lib/supabase/client";
 
 const schema = z.object({
@@ -89,7 +90,7 @@ export default function UserFormDialog({ user, onClose, onSave }: Props) {
       onSave();
       onClose();
     } catch (error: any) {
-      toast.error(error.message || "שגיאה בשמירה");
+      toast.error(userMessage(error, "השמירה נכשלה"));
     } finally {
       setLoading(false);
     }

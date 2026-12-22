@@ -1,27 +1,30 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { adminClient } from "@/lib/supabase/admin";
+import { isCronAuthorized } from "@/lib/cronAuth";
+import { logError } from "@/lib/errors";
 import { sendMail } from "@/lib/mailer";
 import { israelDateString } from "@/lib/utils";
 
 function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+  return adminClient();
 }
 
 // Triggered daily by Vercel Cron (see vercel.json). Emails whoever's assigned
 // for every task whose due_date is today and hasn't been reminded about yet,
 // so postponing/reassigning a task doesn't spam.
 export async function GET(req: NextRequest) {
-  if (process.env.CRON_SECRET) {
-    const auth = req.headers.get("authorization");
-    if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
-      return NextResponse.json({ error: "אין הרשאה" }, { status: 401 });
-    }
+  if (!isCronAuthorized(req)) {
+    return NextResponse.json({ error: "אין הרשאה" }, { status: 401 });
   }
+  try {
+    return await run();
+  } catch (e) {
+    await logError({ source: "cron/task-due-reminders", error: e, severity: "critical" });
+    return NextResponse.json({ error: "הריצה נכשלה" }, { status: 500 });
+  }
+}
 
+async function run() {
   if (!process.env.RESEND_API_KEY && (!process.env.SMTP_USER || !process.env.SMTP_PASS)) {
     return NextResponse.json({ ok: true, skipped: "no mail service configured" });
   }
@@ -39,7 +42,7 @@ export async function GET(req: NextRequest) {
     .not("status", "in", "(completed,cancelled)")
     .eq("pending_deletion", false);
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  if (error) throw error;
   if (!tasks?.length) return NextResponse.json({ ok: true, checked: 0, sent: 0 });
 
   let sent = 0;
@@ -66,7 +69,8 @@ export async function GET(req: NextRequest) {
         await sendMail({ to: emails, subject: `📅 מגיעה היום: ${task.title}`, html });
         sent++;
       } catch (e: any) {
-        console.error(`[cron/task-due-reminders] failed to email task ${task.id}:`, e.message);
+        // sendMail already logged the failure.
+        console.error(`[cron/task-due-reminders] failed to email task ${task.id}`);
         continue; // leave due_reminder_sent_at null so it retries tomorrow
       }
     }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 
 // Landing page for the "forgot password" email link (login → handleForgotPassword
 // sends users here). The Supabase client reads the recovery token from the URL
@@ -40,7 +41,7 @@ export default function ResetPasswordPage() {
     setSaving(true);
     const { error } = await supabase.auth.updateUser({ password });
     setSaving(false);
-    if (error) { toast.error("שגיאה בעדכון הסיסמה: " + error.message); return; }
+    if (error) { toast.error(userMessage(error, "עדכון הסיסמה נכשל")); return; }
     toast.success("הסיסמה עודכנה בהצלחה");
     router.push("/dashboard");
   };

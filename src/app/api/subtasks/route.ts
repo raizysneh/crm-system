@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 async function requireStaff(req: NextRequest) {
@@ -21,10 +18,10 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { data, error } = await admin().from("subtasks").insert(body).select().single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/subtasks", 400);
     return NextResponse.json({ data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/subtasks");
   }
 }
 
@@ -37,11 +34,11 @@ export async function PATCH(req: NextRequest) {
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
     const { error } = await admin().from("subtasks").update(fields).eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/subtasks", 400);
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/subtasks");
   }
 }
 
@@ -54,10 +51,10 @@ export async function DELETE(req: NextRequest) {
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
     const { error } = await admin().from("subtasks").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/subtasks", 400);
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/subtasks");
   }
 }

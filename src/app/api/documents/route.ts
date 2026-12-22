@@ -1,13 +1,10 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { apiError, dbError } from "@/lib/errors";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
+function admin(actorId?: string | null) {
+  return adminClient(actorId);
 }
 
 // Same lookup /api/portal uses: customer_id column on the user row first,
@@ -34,7 +31,7 @@ export async function POST(req: NextRequest) {
     const { title, description, category, file_url, file_type } = body;
     if (!title?.trim()) return NextResponse.json({ error: "חסרה כותרת" }, { status: 400 });
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     let customer_id: string | null = body.customer_id || null;
 
     if (authedUser.role === "client") {
@@ -53,10 +50,10 @@ export async function POST(req: NextRequest) {
       created_by: authedUser.id,
     }).select().single();
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/documents", 400);
     return NextResponse.json({ data });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/documents");
   }
 }
 
@@ -69,7 +66,7 @@ export async function DELETE(req: NextRequest) {
     const id = searchParams.get("id");
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
 
-    const db = admin();
+    const db = admin(authedUser?.id);
     if (authedUser.role !== "admin") {
       const { data: existing } = await db.from("documents").select("created_by").eq("id", id).single();
       if (!existing || existing.created_by !== authedUser.id) {
@@ -78,9 +75,9 @@ export async function DELETE(req: NextRequest) {
     }
 
     const { error } = await db.from("documents").delete().eq("id", id);
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return await dbError(error, "api/documents", 400);
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+    return await apiError(e, "api/documents");
   }
 }

@@ -1,31 +1,40 @@
-import { createClient } from "@supabase/supabase-js";
 import { NextRequest, NextResponse } from "next/server";
+import { adminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/authServer";
+import { apiError, dbError } from "@/lib/errors";
+import { israelDayEndISO, israelDayStartISO } from "@/lib/utils";
 
-function admin() {
-  return createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    { auth: { autoRefreshToken: false, persistSession: false } }
-  );
-}
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ENTITY_TYPES = new Set(["task", "project", "customer", "user", "time_entry", "attendance", "document", "meeting", "chat_message", "system"]);
+const ACTIONS = new Set(["create", "insert", "update", "delete", "error", "cron_run"]);
+const SEVERITIES = new Set(["info", "warning", "error", "critical"]);
 
-// GET /api/audit?page=1&limit=50&user_id=&entity_type=&from=&to=
+// GET /api/audit?page=1&limit=50&user_id=&entity_type=&action=&severity=&from=&to=
+// Admin only. The log is written by the database and the server; there is
+// deliberately no way to add, edit or delete entries through the API.
 export async function GET(req: NextRequest) {
   try {
     const authedUser = await getAuthedUser(req);
     if (!authedUser || authedUser.role !== "admin") return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
 
-    const { searchParams } = new URL(req.url);
-    const page       = parseInt(searchParams.get("page") || "1");
-    const limit      = parseInt(searchParams.get("limit") || "50");
-    const userId     = searchParams.get("user_id");
-    const entityType = searchParams.get("entity_type");
-    const from       = searchParams.get("from");
-    const to         = searchParams.get("to");
+    const sp = new URL(req.url).searchParams;
+    const page  = Math.max(1, Math.min(10_000, parseInt(sp.get("page") || "1", 10) || 1));
+    const limit = Math.max(1, Math.min(200, parseInt(sp.get("limit") || "50", 10) || 50));
+    const userId     = sp.get("user_id") || "";
+    const entityType = sp.get("entity_type") || "";
+    const action     = sp.get("action") || "";
+    const severity   = sp.get("severity") || "";
+    const from       = sp.get("from") || "";
+    const to         = sp.get("to") || "";
 
-    const db = admin();
-    let q = db
+    if ((userId && !UUID.test(userId)) || (entityType && !ENTITY_TYPES.has(entityType)) ||
+        (action && !ACTIONS.has(action)) || (severity && !SEVERITIES.has(severity)) ||
+        (from && !DATE.test(from)) || (to && !DATE.test(to))) {
+      return NextResponse.json({ error: "סינון לא תקין" }, { status: 400 });
+    }
+
+    let q = adminClient()
       .from("audit_logs")
       .select("*, user:users(id, full_name, email)", { count: "exact" })
       .order("created_at", { ascending: false })
@@ -33,37 +42,15 @@ export async function GET(req: NextRequest) {
 
     if (userId)     q = q.eq("user_id", userId);
     if (entityType) q = q.eq("entity_type", entityType);
-    if (from)       q = q.gte("created_at", from);
-    if (to)         q = q.lte("created_at", to + "T23:59:59");
+    if (action)     q = action === "create" ? q.in("action", ["create", "insert"]) : q.eq("action", action);
+    if (severity)   q = q.eq("severity", severity);
+    if (from)       q = q.gte("created_at", israelDayStartISO(from));
+    if (to)         q = q.lte("created_at", israelDayEndISO(to));
 
     const { data, error, count } = await q;
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+    if (error) return dbError(error, "api/audit", 500);
     return NextResponse.json({ data, total: count || 0, page, limit });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
-  }
-}
-
-// POST /api/audit — log an action
-export async function POST(req: NextRequest) {
-  try {
-    const authedUser = await getAuthedUser(req);
-    if (!authedUser || authedUser.role === "client") return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
-
-    const body = await req.json();
-    const { action, entity_type, entity_id, old_value, new_value } = body;
-    if (!action || !entity_type) {
-      return NextResponse.json({ error: "חסרים שדות חובה" }, { status: 400 });
-    }
-    const db = admin();
-    // Never trust a client-supplied user_id for an audit trail — use the verified caller.
-    const { data, error } = await db.from("audit_logs").insert({
-      user_id: authedUser.id, action, entity_type, entity_id: entity_id || null,
-      old_value: old_value || null, new_value: new_value || null,
-    }).select().single();
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
-    return NextResponse.json({ data });
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message }, { status: 500 });
+  } catch (e) {
+    return apiError(e, "api/audit");
   }
 }

@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase, authHeader } from "@/lib/supabase/client";
 import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
+import { userMessage } from "@/lib/errorText";
 import { formatDate } from "@/lib/utils";
 
 interface Doc {
@@ -118,7 +119,7 @@ export default function DocumentsPage() {
       setFile(null);
       loadDocs();
     } catch (err: any) {
-      toast.error(err.message || "שגיאה בהוספה");
+      toast.error(userMessage(err, "ההוספה נכשלה"));
     } finally { setUploading(false); }
   };
 
