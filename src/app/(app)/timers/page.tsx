@@ -312,7 +312,7 @@ export default function TimersPage() {
                                 setEditStart(e.target.value);
                                 if (editEnd) setEditDur(durationBetween(e.target.value,editEnd));
                               }}
-                              className="border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
+                              className="w-[120px] border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
                           </label>
                           <label className="flex items-center gap-1.5 text-sm">
                             <span className="text-[#6B7268] text-xs">סיום</span>
@@ -321,7 +321,7 @@ export default function TimersPage() {
                                 setEditEnd(e.target.value);
                                 if (e.target.value) setEditDur(durationBetween(editStart,e.target.value));
                               }}
-                              className="border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
+                              className="w-[120px] border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
                           </label>
                           <label className="flex items-center gap-1.5 text-sm mr-auto">
                             <span className="text-[#6B7268] text-xs">סה"כ</span>

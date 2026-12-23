@@ -106,10 +106,12 @@ function customerDotColor(name: string) {
 
 // ── EntryRow header ────────────────────────────────────────────────────────
 
+const ENTRY_COLS = "minmax(0,2fr) minmax(0,2fr) 120px 120px 110px 40px";
+
 export function EntryRowHeader({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="grid px-5 py-2.5 text-sm font-semibold text-[#9A9F94] bg-[#F5F5F0] border-b border-[#EFECE4]"
-      style={{ gridTemplateColumns: "2fr 2fr 80px 80px 100px 40px" }}>
+      style={{ gridTemplateColumns: ENTRY_COLS }}>
       <span>לקוח{isAdmin ? " / עובד" : ""}</span>
       <span>הערות</span>
       <span dir="ltr" className="text-center">התחלה</span>
@@ -174,7 +176,7 @@ function EntryRow({ entry, clients, isAdmin, onRefresh, onContinue }: {
   return (
     <div
       className="grid items-center px-5 py-4 hover:bg-[#f8fffe] group gap-3 border-b border-[#EFECE4] last:border-0"
-      style={{ gridTemplateColumns: "2fr 2fr 80px 80px 100px 40px" }}
+      style={{ gridTemplateColumns: ENTRY_COLS }}
       onBlur={handleRowBlur}
     >
       {/* Customer + employee */}
@@ -827,11 +829,7 @@ export default function ReportsPage() {
                     {/* Expanded: show individual entries */}
                     {isOpen && (
                       <div className="border-t border-[#E6E1D6]">
-                        <div className="grid px-5 py-2 text-xs font-medium text-[#9A9F94] bg-[#F5F5F0]"
-                          style={{gridTemplateColumns:"1fr 80px 80px 80px 1fr 60px"}}>
-                          <span>הערות</span><span>התחלה</span><span>סיום</span><span>משך</span>
-                          <span>{user?.role==="admin"?"לקוח / עובד":"עובד"}</span><span />
-                        </div>
+                        <EntryRowHeader isAdmin={user?.role==="admin"} />
                         <div className="divide-y divide-[#F5F5F0]">
                           {day.entries.map(entry=>(
                             <EntryRow key={entry.id} entry={entry} clients={clients}
