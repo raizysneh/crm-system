@@ -6,7 +6,7 @@ import { israelDayEndISO, israelDayStartISO } from "@/lib/utils";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ENTITY_TYPES = new Set(["task", "project", "customer", "user", "time_entry", "attendance", "document", "meeting", "chat_message", "system"]);
+const ENTITY_TYPES = new Set(["task", "project", "customer", "user", "time_entry", "attendance", "document", "meeting", "chat_message", "monthly_report", "system"]);
 const ACTIONS = new Set(["create", "insert", "update", "delete", "error", "cron_run"]);
 const SEVERITIES = new Set(["info", "warning", "error", "critical"]);
 

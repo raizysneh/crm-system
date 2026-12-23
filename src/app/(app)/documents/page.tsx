@@ -16,6 +16,7 @@ import { useAuthStore } from "@/store/authStore";
 import { toast } from "sonner";
 import { userMessage } from "@/lib/errorText";
 import { formatDate } from "@/lib/utils";
+import MonthlyReportsPanel from "@/components/reports/MonthlyReportsPanel";
 
 interface Doc {
   id: string;
@@ -163,6 +164,9 @@ export default function DocumentsPage() {
     <div>
       <Header title="נהלים ומסמכים" />
       <div className="p-6 space-y-5">
+        {/* Monthly hours reports: admin only (the API checks this too) */}
+        {user?.role === "admin" && <MonthlyReportsPanel />}
+
         {/* Toolbar */}
         <div className="flex items-center gap-3 flex-wrap">
           <div className="relative flex-1 max-w-sm">

@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { userMessage } from "@/lib/errorText";
 import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn, israelDateString, israelDayStartISO, israelDayEndISO, israelMonthRange, addDaysToDate } from "@/lib/utils";
 import * as XLSX from "xlsx";
+import { openMonthlyReport } from "@/components/reports/MonthlyReportsPanel";
 import { durationBetween, startFromEnd, parseDuration, formatDuration, resolveTimes } from "@/lib/timeEdit";
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -514,6 +515,27 @@ export default function ReportsPage() {
     XLSX.writeFile(wb,`דוח_${dateFrom}_${dateTo}.xlsx`);
   };
 
+  // A real PDF for one client and one month, made on the server and saved under Documents.
+  const handleMonthlyPdf = async () => {
+    setExportOpen(false);
+    if (filterClient === "all") { toast.error("יש לבחור לקוח אחד כדי להפיק דוח חודשי"); return; }
+    const month = dateFrom.slice(0, 7);
+    const toastId = toast.loading("מפיק דוח PDF...");
+    try {
+      const res = await fetch("/api/reports/monthly", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", ...(await authHeader()) },
+        body: JSON.stringify({ customer_id: filterClient, month }),
+      });
+      const json = await res.json();
+      if (!res.ok) throw new Error(json.error);
+      toast.success("הדוח הופק כטיוטה ונשמר במסמכים. הוא לא נשלח ללקוח.", { id: toastId });
+      openMonthlyReport(json.data.id);
+    } catch (e) {
+      toast.error(userMessage(e, "הפקת הדוח נכשלה"), { id: toastId });
+    }
+  };
+
   const handleExportPDF = () => {
     setExportOpen(false);
     const title = reportTitle();
@@ -638,11 +660,12 @@ export default function ReportsPage() {
               </button>
               {exportOpen && (<>
                 <div className="fixed inset-0 z-10" onClick={()=>setExportOpen(false)} />
-                <div className="absolute left-0 top-full mt-1 w-44 bg-white rounded-xl shadow-lg border border-[#E6E1D6] z-20 overflow-hidden" dir="rtl">
+                <div className="absolute left-0 top-full mt-1 w-56 bg-white rounded-xl shadow-lg border border-[#E6E1D6] z-20 overflow-hidden" dir="rtl">
                   {[
                     {label:"CSV",        icon:<Download className="h-4 w-4 text-[#6B7268]" />,  fn:handleExportCSV},
                     {label:"Excel (.xlsx)",icon:<FileSpreadsheet className="h-4 w-4 text-[#4F7A5F]" />,fn:handleExportExcel},
-                    {label:"PDF",        icon:<FileText className="h-4 w-4 text-red-500" />,    fn:handleExportPDF},
+                    {label:"הדפסה / PDF",  icon:<FileText className="h-4 w-4 text-red-500" />,    fn:handleExportPDF},
+                    ...(user?.role==="admin" ? [{label:"דוח חודשי ללקוח (PDF)", icon:<FileText className="h-4 w-4 text-[#4F7A5F]" />, fn:handleMonthlyPdf}] : []),
                   ].map(({label,icon,fn},i)=>(
                     <button key={label} onClick={fn}
                       className={cn("w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#3A433C] hover:bg-[#F5F5F0] transition-colors",i>0&&"border-t border-[#F5F5F0]")}>

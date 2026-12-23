@@ -16,6 +16,7 @@ import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/utils";
 import { toast } from "sonner";
 import { userMessage } from "@/lib/errorText";
+import PortalMonthlyReports from "@/components/reports/PortalMonthlyReports";
 
 interface Doc {
   id: string;
@@ -167,6 +168,8 @@ export default function PortalDocumentsPage() {
             <Plus className="h-4 w-4" /> העלאת קבלה / דרישת תשלום
           </Button>
         </div>
+
+        <PortalMonthlyReports />
 
         {filteredDocs.length === 0 ? (
           <Card>

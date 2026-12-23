@@ -54,6 +54,7 @@ const FIELD_LABELS: Record<string, string> = {
   start_time: "התחלה", end_time: "סיום", duration: "משך (שניות)", monthly_hours: "שעות חודשיות",
   renewal_day: "יום חידוש", is_recurring: "חוזרת", pending_deletion: "ממתינה למחיקה",
   can_delete_tasks: "הרשאת מחיקה", two_factor_enabled: "אימות דו-שלבי",
+  client_visible: "מוצג ללקוח", month: "חודש", total_seconds: "סה״כ שניות", occurrence_date: "יום המופע",
 };
 
 const entityTitle = (e: AuditEntry) => {
@@ -65,7 +66,7 @@ const ALL = "all";
 
 const ENTITY_LABELS: Record<string, string> = {
   task: "משימה", project: "פרויקט", customer: "לקוח", user: "משתמש",
-  time_entry: "שעות עבודה", attendance: "נוכחות", document: "מסמך",
+  time_entry: "שעות עבודה", attendance: "נוכחות", document: "מסמך", monthly_report: "דוח חודשי",
   meeting: "פגישה", chat_message: "הודעת צאט", system: "מערכת",
 };
 

@@ -1,36 +1,68 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# מערכת CRM
 
-## Getting Started
+מערכת לניהול לקוחות, פרויקטים, משימות ושעות עבודה, עם פורטל ללקוחות.
 
-First, run the development server:
+**טכנולוגיה:** Next.js (App Router), Supabase (מסד נתונים, הרשאות, אחסון), Vercel (אחסון האתר ותהליכים מתוזמנים), מיילים דרך Brevo (SMTP) או Resend.
+
+## הרצה מקומית
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # למלא ערכים אמיתיים, הקובץ לא עולה לגיט
+npm run dev                  # http://localhost:3000
+npm test                     # בדיקות אוטומטיות
+npm run build                # בנייה לייצור
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## משתני סביבה
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+הרשימה המלאה, בלי ערכים, נמצאת ב-[.env.example](.env.example). ב-Vercel הם מוגדרים תחת Settings ← Environment Variables.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| משתנה | למה |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | חיבור הדפדפן ל-Supabase |
+| `SUPABASE_SERVICE_ROLE_KEY` | מפתח השרת. נמצא רק בשרת ולעולם לא נשלח לדפדפן |
+| `NEXT_PUBLIC_APP_URL` | כתובת האתר, לקישורים במיילים |
+| `CRON_SECRET` | מפתח סודי, לפחות 16 תווים. בלעדיו התהליכים המתוזמנים לא רצים |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` או `RESEND_API_KEY` | שליחת מיילים |
 
-## Learn More
+## שינויים במסד הנתונים
 
-To learn more about Next.js, take a look at the following resources:
+כל שינוי נכתב כקובץ בתיקייה [supabase/](supabase/) ומורץ ידנית ב-SQL Editor של Supabase. **לפני כל הרצה מגבים** (Database ← Backups). בראש כל קובץ מוסבר מה הוא עושה ואיך מבטלים אותו.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| קובץ | תוכן |
+|---|---|
+| `migration_006_email_2fa.sql` | אימות דו-שלבי בקוד שנשלח במייל |
+| `migration_007_audit.sql` | יומן פעולות: טריגרים, נעילה מפני עריכה ומחיקה, התראות על תקלות |
+| `migration_008_recurring.sql` | משימות חוזרות: יום המופע, מניעת כפילויות, יום בחודש, ימי חול |
+| `migration_009_reports.sql` | דוחות שעות חודשיים: אחסון פרטי וטבלת דוחות עם הרשאות |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## תהליכים מתוזמנים (Vercel Cron)
 
-## Deploy on Vercel
+מוגדרים ב-[vercel.json](vercel.json). כל קריאה בלי `Authorization: Bearer <CRON_SECRET>` נדחית.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| נתיב | מתי | מה |
+|---|---|---|
+| `/api/cron/daily` | 00:00 UTC (02:00 בחורף, 03:00 בקיץ, שעון ישראל) | יוצר את המשימות החוזרות של היום ומשלים עד 7 ימים שהוחמצו. מפיק טיוטות של דוחות שעות לחודש הקודם, לכל לקוח פעיל שיש לו שעות ועוד אין לו דוח |
+| `/api/cron/task-due-reminders` | 05:00 UTC | מייל תזכורת על משימות שתאריך היעד שלהן היום |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+כל ריצה נרשמת ביומן הפעולות. תקלה שולחת למנהל התראה במערכת, ותקלה חמורה גם מייל, לכל היותר פעם ב-6 שעות.
+
+## יכולות עיקריות
+
+- **יומן פעולות** (`/audit`, מנהל בלבד): כל יצירה, עדכון ומחיקה של לקוחות, פרויקטים, משימות, שעות, משתמשים ודוחות, עם ערך לפני ואחרי. אי אפשר לערוך רשומה או למחוק אותה, גם לא מנהל.
+- **הודעות שגיאה:** המשתמש רואה הודעה ברורה בעברית. הפרטים הטכניים נשמרים ביומן, בלי סיסמאות ומפתחות.
+- **משימות חוזרות:** יומי, כל כמה ימים, ימי חול (ראשון עד חמישי), שבועי בימים נבחרים, חודשי (31 בחודש נופל ביום האחרון של חודש קצר), שנתי. סיום בתאריך או אחרי מספר פעמים. ההגדרות נלקחות מהמשימה האחרונה בסדרה.
+- **דוח שעות חודשי ב-PDF:** הדוח נוצר בשרת, בגופן Heebo מוטמע ובכיוון מימין לשמאל. הסכום בדוח זהה לסכום במסך הדוחות. הקבצים נשמרים באחסון פרטי ונפתחים בקישור זמני. דוח נוצר כטיוטה, וללקוח מוצג רק דוח שהמנהל אישר וסימן "הלקוח רואה בפורטל". לא נשלח מייל ללקוח.
+
+## הרשאות
+
+| תפקיד | רואה |
+|---|---|
+| מנהל | הכול |
+| עובד | את המשימות והשעות שלו. לא רואה את יומן הפעולות ולא את הדוחות החודשיים |
+| לקוח | את הפורטל שלו בלבד: משימות שהושלמו, מסמכים, ודוחות שאושרו והוצגו לו |
+
+ההרשאות נבדקות בשרת בכל פעולה, ובמסד הנתונים מוגדרות גם מדיניות RLS.
+
+גופן Heebo מופץ ברישיון SIL Open Font License, ראו [src/lib/pdf/OFL.txt](src/lib/pdf/OFL.txt).
