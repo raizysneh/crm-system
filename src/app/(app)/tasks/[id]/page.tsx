@@ -476,15 +476,23 @@ export default function TaskDetailPage() {
                   </p>
                   <div className="text-xs text-[#3A433C] space-y-1">
                     <p>תדירות: {{
-                      daily: "יומי", weekly: "שבועי",
+                      daily: "יומי", weekly: "שבועי", weekdays: "ימי חול (ראשון עד חמישי)",
                       monthly: "חודשי", yearly: "שנתי", custom: "מותאם",
-                    }[task.recurrence_type || ""] || task.recurrence_type}</p>
-                    {task.recurrence_days?.length ? (
-                      <p>ימים: {task.recurrence_days.join(", ")}</p>
+                    }[task.recurrence_type || ""] || task.recurrence_type}
+                    {task.recurrence_type !== "weekdays" && (task.recurrence_interval || 1) > 1 &&
+                      ` · כל ${task.recurrence_interval} ${({ weekly: "שבועות", monthly: "חודשים", yearly: "שנים" } as Record<string, string>)[task.recurrence_type || ""] || "ימים"}`}</p>
+                    {task.recurrence_type === "weekly" && task.recurrence_days?.length ? (
+                      <p>ימים: {task.recurrence_days.map(d => ({ sun: "א׳", mon: "ב׳", tue: "ג׳", wed: "ד׳", thu: "ה׳", fri: "ו׳", sat: "ש׳" } as Record<string, string>)[d] || d).join(", ")}</p>
+                    ) : null}
+                    {task.recurrence_type === "monthly" && task.recurrence_month_day ? (
+                      <p>ביום {task.recurrence_month_day} בחודש</p>
                     ) : null}
                     {task.recurrence_end_type === "date" && task.recurrence_end_date && (
-                      <p>עד: {new Date(task.recurrence_end_date).toLocaleDateString("he-IL")}</p>
+                      <p>עד: {task.recurrence_end_date.split("-").reverse().join("/")}</p>
                     )}
+                    {task.recurrence_end_type === "count" && task.recurrence_end_count ? (
+                      <p>סה״כ {task.recurrence_end_count} פעמים</p>
+                    ) : null}
                   </div>
                 </CardContent>
               </Card>

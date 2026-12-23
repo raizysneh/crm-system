@@ -83,9 +83,11 @@ export interface Task {
   notes?: string;
   notify_client_on_complete?: boolean;
   is_recurring?: boolean;
-  recurrence_type?: "daily" | "weekly" | "monthly" | "yearly" | "custom";
+  recurrence_type?: "daily" | "weekly" | "monthly" | "yearly" | "custom" | "weekdays";
   recurrence_interval?: number;
   recurrence_days?: string[];
+  recurrence_month_day?: number;
+  occurrence_date?: string;
   recurrence_end_type?: "never" | "date" | "count";
   recurrence_end_date?: string;
   recurrence_end_count?: number;

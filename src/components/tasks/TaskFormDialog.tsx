@@ -36,9 +36,10 @@ const schema = z.object({
   notes: z.string().optional(),
   subtasks: z.array(z.object({ title: z.string().min(1) })).optional(),
   is_recurring: z.boolean().optional(),
-  recurrence_type: z.enum(["daily","weekly","monthly","yearly","custom"]).optional(),
+  recurrence_type: z.enum(["daily","weekly","monthly","yearly","custom","weekdays"]).optional(),
   recurrence_interval: z.number().optional(),
   recurrence_days: z.array(z.string()).optional(),
+  recurrence_month_day: z.number().optional(),
   recurrence_end_type: z.enum(["never","date","count"]).optional(),
   recurrence_end_date: z.string().optional(),
   recurrence_end_count: z.number().optional(),
@@ -79,6 +80,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
       recurrence_type: task?.recurrence_type || "weekly",
       recurrence_interval: task?.recurrence_interval || 1,
       recurrence_days: task?.recurrence_days || [],
+      recurrence_month_day: task?.recurrence_month_day || undefined,
       recurrence_end_type: task?.recurrence_end_type || "never",
       recurrence_end_date: task?.recurrence_end_date || "",
       recurrence_end_count: task?.recurrence_end_count || 10,
@@ -176,11 +178,13 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
       if (data.is_recurring) {
         const safeInterval = Number.isFinite(data.recurrence_interval) ? data.recurrence_interval : 1;
         const safeCount    = Number.isFinite(data.recurrence_end_count) ? data.recurrence_end_count : null;
+        const safeMonthDay = Number.isFinite(data.recurrence_month_day) ? data.recurrence_month_day : null;
         Object.assign(sharedFields, {
           is_recurring:         true,
           recurrence_type:      data.recurrence_type,
           recurrence_interval:  safeInterval,
           recurrence_days:      data.recurrence_type === "weekly" ? (data.recurrence_days || []) : [],
+          recurrence_month_day: data.recurrence_type === "monthly" ? safeMonthDay : null,
           recurrence_end_type:  data.recurrence_end_type,
           recurrence_end_date:  data.recurrence_end_type === "date" ? (data.recurrence_end_date || null) : null,
           recurrence_end_count: data.recurrence_end_type === "count" ? safeCount : null,
@@ -419,6 +423,7 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="daily">יומי</SelectItem>
+                      <SelectItem value="weekdays">ימי חול (ראשון עד חמישי)</SelectItem>
                       <SelectItem value="weekly">שבועי</SelectItem>
                       <SelectItem value="monthly">חודשי</SelectItem>
                       <SelectItem value="yearly">שנתי</SelectItem>
@@ -427,14 +432,14 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                   </Select>
                 </div>
 
-                {/* Interval for custom */}
-                {(watch("recurrence_type") === "custom" || watch("recurrence_type") === "daily") && (
+                {/* Interval: every N days / weeks / months / years */}
+                {watch("recurrence_type") !== "weekdays" && (
                   <div className="flex items-center gap-2">
                     <Label className="whitespace-nowrap">כל</Label>
-                    <Input type="number" min={1} className="w-20"
+                    <Input type="number" min={1} max={365} className="w-20"
                       {...register("recurrence_interval", { valueAsNumber: true })} />
                     <span className="text-sm text-[#6B7268]">
-                      {watch("recurrence_type") === "daily" ? "ימים" : "ימים"}
+                      {({ weekly: "שבועות", monthly: "חודשים", yearly: "שנים" } as Record<string, string>)[watch("recurrence_type") || ""] || "ימים"}
                     </span>
                   </div>
                 )}
@@ -466,11 +471,13 @@ export default function TaskFormDialog({ task, clients, employees, onClose, onSa
                 {watch("recurrence_type") === "monthly" && (
                   <div className="flex items-center gap-2">
                     <Label className="whitespace-nowrap">ביום</Label>
-                    <Input type="number" min={1} max={31} className="w-20"
-                      {...register("recurrence_interval", { valueAsNumber: true })} />
-                    <span className="text-sm text-[#6B7268]">לחודש</span>
+                    <Input type="number" min={1} max={31} className="w-20" placeholder="—"
+                      {...register("recurrence_month_day", { setValueAs: v => (v === "" || v == null ? undefined : Number(v)) })} />
+                    <span className="text-sm text-[#6B7268]">לחודש. ריק = היום של תאריך היעד. בחודש קצר: היום האחרון בחודש.</span>
                   </div>
                 )}
+
+                <p className="text-xs text-[#6B7268]">המשימה הבאה תיווצר אוטומטית בלילה, ביום שבו היא מגיעה.</p>
 
                 {/* End condition */}
                 <div className="space-y-1.5">

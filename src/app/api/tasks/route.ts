@@ -5,6 +5,13 @@ import { getAuthedUser, AuthedUser } from "@/lib/supabase/authServer";
 import { israelDateString } from "@/lib/utils";
 import { sendMail } from "@/lib/mailer";
 import { makeDeletionToken } from "@/lib/taskDeletionToken";
+import { validateRecurrenceInput, SERVER_ONLY_TASK_FIELDS } from "@/lib/recurrence";
+
+/** Drops fields a client must not set, and checks the recurrence fields. */
+function cleanTaskInput(data: Record<string, unknown>): string | null {
+  for (const k of SERVER_ONLY_TASK_FIELDS) delete data[k];
+  return validateRecurrenceInput(data);
+}
 
 function admin(actorId?: string | null) {
   return adminClient(actorId);
@@ -62,6 +69,8 @@ export async function POST(req: NextRequest) {
 
     const body = await req.json();
     const { subtasks, ...taskData } = body;
+    const invalid = cleanTaskInput(taskData);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
     // Never trust a client-supplied creator — always the verified caller.
     taskData.created_by = authedUser.id;
 
@@ -94,6 +103,9 @@ export async function PATCH(req: NextRequest) {
     const body = await req.json();
     const { id, ...taskData } = body;
     if (!id) return NextResponse.json({ error: "חסר id" }, { status: 400 });
+    const invalid = cleanTaskInput(taskData);
+    if (invalid) return NextResponse.json({ error: invalid }, { status: 400 });
+    delete taskData.created_by;
 
     const db = admin(authedUser?.id);
     if (!(await canTouchTask(db, id, authedUser))) return NextResponse.json({ error: "אין הרשאה" }, { status: 403 });
@@ -173,89 +185,12 @@ export async function PATCH(req: NextRequest) {
       }
     }
 
-    // If marking a recurring task as completed, create the next occurrence
-    if (taskData.status === "completed") {
-      const { data: task } = await db.from("tasks").select("*").eq("id", id).single();
-      // due_date is optional — tasks with none (e.g. a daily checklist with
-      // no specific due date) still recur, anchored on today instead.
-      if (task?.is_recurring) {
-        const nextDate = computeNextDate(task);
-        if (nextDate) {
-          // Check end condition
-          let shouldCreate = true;
-          if (task.recurrence_end_type === "date" && task.recurrence_end_date) {
-            shouldCreate = nextDate <= new Date(task.recurrence_end_date);
-          }
-          // "count" end type would need a counter stored on the task — skip for now
-          if (shouldCreate) {
-            const { id: _id, created_at, updated_at, status, ...rest } = task;
-            const { data: nextTask, error: recurErr } = await db.from("tasks").insert({
-              ...rest,
-              status: "new",
-              due_date: nextDate.toISOString().split("T")[0],
-              recurrence_parent_id: task.recurrence_parent_id || task.id,
-            }).select().single();
-            if (recurErr) console.error("[tasks] failed to create next recurrence:", recurErr.message);
-            else if (nextTask) {
-              const { data: oldSubtasks } = await db.from("subtasks").select("title, sort_order").eq("task_id", id).order("sort_order");
-              if (oldSubtasks?.length) {
-                const { error: subErr } = await db.from("subtasks").insert(
-                  oldSubtasks.map(s => ({ task_id: nextTask.id, title: s.title, completed: false, sort_order: s.sort_order }))
-                );
-                if (subErr) console.error("[tasks] failed to copy subtasks to next recurrence:", subErr.message);
-              }
-            }
-          }
-        }
-      }
-    }
+    // Recurring tasks are created by the daily job (/api/cron/recurring-tasks), not on completion.
 
     return NextResponse.json({ ok: true });
   } catch (e: any) {
     return await apiError(e, "api/tasks");
   }
-}
-
-function computeNextDate(task: any): Date | null {
-  const current = task.due_date ? new Date(task.due_date) : new Date();
-  const type     = task.recurrence_type;
-  const interval = task.recurrence_interval || 1;
-
-  if (type === "daily" || type === "custom") {
-    current.setDate(current.getDate() + interval);
-    return current;
-  }
-
-  if (type === "weekly") {
-    if (task.recurrence_days?.length) {
-      // Find next matching day of week after current
-      const dayMap: Record<string, number> = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
-      const activeDays = task.recurrence_days.map((d: string) => dayMap[d]).sort((a: number, b: number) => a - b);
-      const today = current.getDay();
-      const next = activeDays.find((d: number) => d > today);
-      if (next !== undefined) {
-        current.setDate(current.getDate() + (next - today));
-      } else {
-        // Roll to next week's first day
-        current.setDate(current.getDate() + (7 - today + activeDays[0]));
-      }
-      return current;
-    }
-    current.setDate(current.getDate() + 7 * interval);
-    return current;
-  }
-
-  if (type === "monthly") {
-    current.setMonth(current.getMonth() + interval);
-    return current;
-  }
-
-  if (type === "yearly") {
-    current.setFullYear(current.getFullYear() + 1);
-    return current;
-  }
-
-  return null;
 }
 
 export async function DELETE(req: NextRequest) {
