@@ -8,6 +8,7 @@ import { useAuthStore } from "@/store/authStore";
 import { useTimerStore, getTimerDisplaySeconds } from "@/store/timerStore";
 import { formatDurationSeconds, cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { durationBetween, startFromEnd, parseDuration, formatDuration, resolveTimes } from "@/lib/timeEdit";
 
 interface Entry {
   id: string; user_id: string; customer_id: string | null; task_id: string | null;
@@ -56,14 +57,6 @@ function applyTime(baseISO: string, timeStr: string) {
   d.setHours(h,m,0,0);
   return d.toISOString();
 }
-function timeDiffSecs(startISO: string, startTime: string, endTime: string) {
-  if (!startTime||!endTime) return 0;
-  const [sh,sm]=startTime.split(":").map(Number);
-  const [eh,em]=endTime.split(":").map(Number);
-  let secs=(eh*60+em-sh*60-sm)*60;
-  if(secs<0) secs+=86400;
-  return secs;
-}
 
 function getWeekRange(base: Date) {
   const start = new Date(base); start.setHours(0,0,0,0);
@@ -101,6 +94,8 @@ export default function TimersPage() {
   const [editStart,   setEditStart]   = useState("");
   const [editEnd,     setEditEnd]     = useState("");
   const [editDuration,setEditDuration]= useState(0);
+  const [editDurText, setEditDurText] = useState("");
+  const setEditDur = (secs:number) => { setEditDuration(secs); setEditDurText(formatDuration(secs)); };
   const [customers, setCustomers] = useState<{id:string;company_name:string}[]>([]);
   const [sysSettings, setSysSettings] = useState<SysSettings>({ timer_edit_mode: "free" });
 
@@ -178,16 +173,16 @@ export default function TimersPage() {
     setEditCustomer(entry.customer_id||"");
     setEditStart(s);
     setEditEnd(e);
-    setEditDuration(entry.duration||0);
+    setEditDur(entry.duration||0);
   };
   const handleSaveEdit = async (entry:Entry) => {
-    const startISO = editStart ? applyTime(entry.start_time, editStart) : entry.start_time;
-    const endISO   = editEnd   ? applyTime(entry.end_time||entry.start_time, editEnd) : entry.end_time;
-    const dur = editEnd ? timeDiffSecs(entry.start_time, editStart, editEnd) : editDuration;
+    if (parseDuration(editDurText) === null) { toast.error("סה\"כ הזמן לא תקין. כתבו שעות:דקות, למשל 1:30"); return; }
+    const times = resolveTimes({ startISO: entry.start_time, endISO: entry.end_time,
+      startVal: editStart, endVal: editEnd, durationSecs: editDuration, applyTime });
     const headers = { "Content-Type": "application/json", ...(await authHeader()) };
     const res = await fetch("/api/time-entries",{method:"PATCH",headers,
       body:JSON.stringify({id:entry.id,customer_id:editCustomer||null,task_id:entry.task_id,
-        notes:editNotes,start_time:startISO,end_time:endISO,duration:dur})});
+        notes:editNotes,...times})});
     if (!res.ok) { toast.error("שגיאה בעריכה"); return; }
     setEditingId(null); loadEntries();
   };
@@ -315,7 +310,7 @@ export default function TimersPage() {
                             <input type="time" value={editStart} dir="ltr"
                               onChange={e=>{
                                 setEditStart(e.target.value);
-                                setEditDuration(timeDiffSecs(entry.start_time,e.target.value,editEnd));
+                                if (editEnd) setEditDur(durationBetween(e.target.value,editEnd));
                               }}
                               className="border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
                           </label>
@@ -324,13 +319,23 @@ export default function TimersPage() {
                             <input type="time" value={editEnd} dir="ltr"
                               onChange={e=>{
                                 setEditEnd(e.target.value);
-                                setEditDuration(timeDiffSecs(entry.start_time,editStart,e.target.value));
+                                if (e.target.value) setEditDur(durationBetween(editStart,e.target.value));
                               }}
                               className="border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
                           </label>
-                          <span className="font-mono text-sm font-bold text-[#4F7A5F] mr-auto" dir="ltr">
-                            {formatDurationSeconds(editDuration)}
-                          </span>
+                          <label className="flex items-center gap-1.5 text-sm mr-auto">
+                            <span className="text-[#6B7268] text-xs">סה"כ</span>
+                            <input value={editDurText} dir="ltr" title="שעות:דקות, למשל 1:30"
+                              onChange={e=>{
+                                setEditDurText(e.target.value);
+                                const secs = parseDuration(e.target.value);
+                                if (secs===null) return;
+                                setEditDuration(secs);
+                                if (editEnd) setEditStart(startFromEnd(editEnd,secs));
+                              }}
+                              onBlur={()=>{ if (parseDuration(editDurText)!==null) setEditDurText(formatDuration(editDuration)); }}
+                              className="w-24 border border-[#E6E1D6] rounded-lg px-2 py-2 font-mono text-sm font-bold text-[#4F7A5F] text-center focus:outline-none focus:ring-2 focus:ring-[#4F7A5F]" />
+                          </label>
                           <button onClick={()=>handleSaveEdit(entry)}
                             className="px-4 py-2 bg-[#4F7A5F] text-white rounded-lg text-sm font-medium hover:bg-[#3E6350] transition-colors">
                             שמור

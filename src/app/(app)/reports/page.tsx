@@ -15,6 +15,7 @@ import { toast } from "sonner";
 import { userMessage } from "@/lib/errorText";
 import { formatDurationSeconds, formatHours, secondsToHoursDecimal, cn, israelDateString, israelDayStartISO, israelDayEndISO, israelMonthRange, addDaysToDate } from "@/lib/utils";
 import * as XLSX from "xlsx";
+import { durationBetween, startFromEnd, parseDuration, formatDuration, resolveTimes } from "@/lib/timeEdit";
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -68,18 +69,6 @@ function applyTimeToISO(baseISO: string, timeStr: string) {
   if (isNaN(h)||isNaN(m)) return baseISO;
   base.setHours(h,m,0,0);
   return base.toISOString();
-}
-function parseDurInput(str: string) {
-  const parts = str.trim().split(":").map(s=>parseInt(s,10));
-  if (parts.some(isNaN)) return 0;
-  if (parts.length===3) return parts[0]*3600+parts[1]*60+parts[2];
-  if (parts.length===2) return parts[0]*60+parts[1];
-  return parts[0];
-}
-function secsToInput(secs: number) {
-  const h=Math.floor(secs/3600), m=Math.floor((secs%3600)/60), s=secs%60;
-  if (h>0) return `${h}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
-  return `${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
 }
 
 const PDF_STYLE = `
@@ -140,30 +129,30 @@ function EntryRow({ entry, clients, isAdmin, onRefresh, onContinue }: {
   const [notes,    setNotes]    = useState(entry.notes||"");
   const [startVal, setStartVal] = useState(isoToLocalTime(entry.start_time));
   const [endVal,   setEndVal]   = useState(entry.end_time ? isoToLocalTime(entry.end_time) : "");
-  const [durVal,   setDurVal]   = useState(secsToInput(entry.duration||0));
+  const [durSecs,  setDurSecs]  = useState(entry.duration||0);
+  const [durVal,   setDurVal]   = useState(formatDuration(entry.duration||0));
   const [custId,   setCustId]   = useState(entry.customer_id||"");
   const dirty = useRef(false);
   const mark  = () => { dirty.current = true; };
+  const setDur = (secs:number) => { setDurSecs(secs); setDurVal(formatDuration(secs)); };
 
+  // Start or end changed → the total follows. Total changed → the start follows.
   const onStartChange = (val:string) => {
     setStartVal(val);
-    const secs = parseDurInput(durVal);
-    const newEnd = new Date(new Date(applyTimeToISO(entry.start_time,val)).getTime()+secs*1000);
-    setEndVal(isoToLocalTime(newEnd.toISOString()));
+    if (endVal) setDur(durationBetween(val, endVal));
     mark();
   };
   const onEndChange = (val:string) => {
     setEndVal(val);
-    const s = applyTimeToISO(entry.start_time, startVal);
-    const e = applyTimeToISO(entry.end_time||entry.start_time, val);
-    setDurVal(secsToInput(Math.max(0,Math.round((new Date(e).getTime()-new Date(s).getTime())/1000))));
+    if (val) setDur(durationBetween(startVal, val));
     mark();
   };
   const onDurChange = (val:string) => {
     setDurVal(val);
-    const secs = parseDurInput(val);
-    const newEnd = new Date(new Date(applyTimeToISO(entry.start_time,startVal)).getTime()+secs*1000);
-    setEndVal(isoToLocalTime(newEnd.toISOString()));
+    const secs = parseDuration(val);
+    if (secs === null) return;
+    setDurSecs(secs);
+    if (endVal) setStartVal(startFromEnd(endVal, secs));
     mark();
   };
 
@@ -171,12 +160,11 @@ function EntryRow({ entry, clients, isAdmin, onRefresh, onContinue }: {
     if (e.currentTarget.contains(e.relatedTarget as Node)) return;
     if (!dirty.current) return;
     dirty.current = false;
-    const startISO = applyTimeToISO(entry.start_time, startVal);
-    const endISO   = endVal ? applyTimeToISO(entry.end_time||entry.start_time, endVal) : null;
+    const times = resolveTimes({ startISO: entry.start_time, endISO: entry.end_time, startVal, endVal,
+      durationSecs: durSecs, applyTime: applyTimeToISO });
     const headers = { "Content-Type": "application/json", ...(await authHeader()) };
     fetch("/api/time-entries",{method:"PATCH",headers,
-      body:JSON.stringify({id:entry.id,customer_id:custId||null,task_id:entry.task_id,
-        notes,start_time:startISO,end_time:endISO,duration:parseDurInput(durVal)})
+      body:JSON.stringify({id:entry.id,customer_id:custId||null,task_id:entry.task_id,notes,...times})
     }).then(r=>{ if(!r.ok)toast.error("שגיאה בשמירה"); else onRefresh(); });
   };
 
@@ -235,9 +223,9 @@ function EntryRow({ entry, clients, isAdmin, onRefresh, onContinue }: {
       {/* Duration */}
       <input
         value={durVal} onChange={e=>onDurChange(e.target.value)}
-        onBlur={()=>setDurVal(secsToInput(parseDurInput(durVal)))}
+        onBlur={()=>setDurVal(formatDuration(durSecs))}
         className={cn(fi, "font-mono text-base font-bold text-[#4F7A5F] text-center")}
-        dir="ltr" title="MM:SS או H:MM:SS"
+        dir="ltr" title="שעות:דקות, למשל 1:30"
       />
 
       {/* Continue */}
