@@ -49,6 +49,36 @@ export function markAlive(at: number = Date.now()) {
   try { localStorage.setItem(ALIVE_KEY, String(at)); } catch { /* storage unavailable */ }
 }
 
+// When the browser puts a background tab to sleep (to save memory) it fires a
+// "freeze" event first. A gap that starts with a freeze is not a shutdown: the
+// computer was on and the person may well have been working in another program.
+// Shutting down or putting the computer to sleep fires no freeze.
+const FROZEN_KEY = "crm-timer-frozen";
+/** A browser-sleep gap longer than this still stops the timer (nobody works 12 hours straight). */
+export const MAX_TAB_SLEEP_MS = 12 * 60 * 60_000;
+
+export function readFrozen(): number | null {
+  try {
+    const v = Number(localStorage.getItem(FROZEN_KEY));
+    return Number.isFinite(v) && v > 0 ? v : null;
+  } catch { return null; }
+}
+export function markFrozen(at: number = Date.now()) {
+  try { localStorage.setItem(FROZEN_KEY, String(at)); } catch { /* storage unavailable */ }
+}
+export function clearFrozen() {
+  try { localStorage.removeItem(FROZEN_KEY); } catch { /* storage unavailable */ }
+}
+
+/** Should running timers stop because of the gap since the app was last alive? */
+export function shouldStopForGap(now: number, lastAlive: number | null, frozenAt: number | null): boolean {
+  if (!lastAlive || now - lastAlive <= SHUTDOWN_GAP_MS) return false;
+  // The gap began with the browser putting the tab to sleep, not with a shutdown.
+  const tabSlept = frozenAt !== null && frozenAt >= lastAlive - 2 * HEARTBEAT_MS;
+  if (tabSlept && now - lastAlive <= MAX_TAB_SLEEP_MS) return false;
+  return true;
+}
+
 interface TimerStore {
   timers: ActiveTimer[];
   activeTimer: ActiveTimer | null;

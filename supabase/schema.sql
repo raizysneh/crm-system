@@ -251,20 +251,7 @@ CREATE TABLE IF NOT EXISTS documents (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- =============================================
--- AUDIT LOG TABLE
--- =============================================
-CREATE TABLE IF NOT EXISTS audit_log (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
-  user_id UUID REFERENCES users(id) ON DELETE SET NULL,
-  action TEXT NOT NULL,
-  entity_type TEXT NOT NULL,
-  entity_id UUID,
-  old_value JSONB,
-  new_value JSONB,
-  ip_address TEXT,
-  created_at TIMESTAMPTZ DEFAULT NOW()
-);
+-- (The old audit_log table was removed in migration_010; the audit log is audit_logs, migration_007.)
 
 -- =============================================
 -- SYSTEM SETTINGS TABLE
@@ -308,7 +295,6 @@ ALTER TABLE chat_conversations ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_participants ENABLE ROW LEVEL SECURITY;
 ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
 ALTER TABLE documents ENABLE ROW LEVEL SECURITY;
-ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE system_settings ENABLE ROW LEVEL SECURITY;
 
 -- =============================================
@@ -372,7 +358,6 @@ CREATE POLICY "Chat messages" ON chat_messages FOR ALL TO authenticated USING (t
 CREATE POLICY "Documents all" ON documents FOR ALL TO authenticated USING (true);
 
 -- Audit log: admin only
-CREATE POLICY "Audit log admin" ON audit_log FOR ALL TO authenticated USING (get_user_role(auth.uid()) = 'admin');
 
 -- System settings: admin write, all read
 CREATE POLICY "Settings read" ON system_settings FOR SELECT TO authenticated USING (true);
