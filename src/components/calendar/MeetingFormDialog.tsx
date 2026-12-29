@@ -13,23 +13,39 @@ import { cn } from "@/lib/utils";
 
 interface Props {
   defaultDate?: string; // yyyy-mm-dd
+  defaultStartTime?: string; // HH:MM, e.g. from clicking an hour in the calendar
   meeting?: any;
   onClose: () => void;
   onSave: () => void;
 }
 
-export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSave }: Props) {
+// Meeting times are stored as real instants (UTC). The form works in the
+// browser's local wall-clock time, so convert both ways here.
+function localParts(iso: string) {
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, "0");
+  return { date: `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`, time: `${p(d.getHours())}:${p(d.getMinutes())}` };
+}
+
+function plusHour(hhmm: string) {
+  const [h, m] = hhmm.split(":").map(Number);
+  return `${String(Math.min(23, h + 1)).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
+export default function MeetingFormDialog({ defaultDate, defaultStartTime, meeting, onClose, onSave }: Props) {
   const { user } = useAuthStore();
   const [title, setTitle]         = useState(meeting?.title || "");
   const [customerId, setCustomerId] = useState(meeting?.customer_id || "");
   const [date, setDate]           = useState(
-    defaultDate || (meeting ? meeting.start_time.split("T")[0] : new Date().toLocaleDateString("en-CA"))
+    meeting ? localParts(meeting.start_time).date : defaultDate || new Date().toLocaleDateString("en-CA")
   );
   const [startTime, setStartTime] = useState(
-    meeting ? meeting.start_time.slice(11, 16) : "09:00"
+    meeting ? localParts(meeting.start_time).time : defaultStartTime || "09:00"
   );
   const [endTime, setEndTime]     = useState(
-    meeting ? meeting.end_time?.slice(11, 16) || "10:00" : "10:00"
+    meeting
+      ? (meeting.end_time ? localParts(meeting.end_time).time : plusHour(localParts(meeting.start_time).time))
+      : plusHour(defaultStartTime || "09:00")
   );
   const [location, setLocation]   = useState(meeting?.location || "");
   const [meetingLink, setMeetingLink] = useState(meeting?.meeting_link || "");
@@ -65,8 +81,9 @@ export default function MeetingFormDialog({ defaultDate, meeting, onClose, onSav
     if (!title.trim()) { toast.error("נא להזין כותרת"); return; }
     setSaving(true);
     try {
-      const startISO = `${date}T${startTime}:00`;
-      const endISO   = `${date}T${endTime}:00`;
+      const startISO = new Date(`${date}T${startTime}:00`).toISOString();
+      const endISO   = new Date(`${date}T${endTime}:00`).toISOString();
+      if (endISO <= startISO) { toast.error("שעת הסיום חייבת להיות אחרי שעת ההתחלה"); setSaving(false); return; }
 
       // Collect extra emails for client contact if requested
       const clientEmail = sendToClient && customerId

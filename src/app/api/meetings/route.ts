@@ -15,7 +15,7 @@ function admin(actorId?: string | null) {
 
 function formatDateTime(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleString("he-IL", { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit" });
+  return d.toLocaleString("he-IL", { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jerusalem" });
 }
 
 async function sendMeetingInvite(
